@@ -1,0 +1,2531 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日语能力考题库练习</title>
+  <style>
+    :root {
+      --ink: #17201d;
+      --muted: #66736f;
+      --line: #d9e2dd;
+      --paper: #fbfbf5;
+      --panel: #ffffff;
+      --mint: #cde8dc;
+      --mint-dark: #2f6b55;
+      --coral: #e96f5a;
+      --gold: #d8a937;
+      --blue: #3f6f9f;
+      --wrong: #bd3f35;
+      --right: #207a4a;
+      --shadow: 0 18px 45px rgba(30, 49, 43, .1);
+      font-family: "Microsoft YaHei", "Yu Gothic", "Hiragino Sans", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(90deg, rgba(63,111,159,.05) 1px, transparent 1px) 0 0 / 28px 28px,
+        linear-gradient(rgba(47,107,85,.04) 1px, transparent 1px) 0 0 / 28px 28px,
+        var(--paper);
+    }
+    button, input, select, textarea { font: inherit; }
+    button {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: transform .12s ease, border-color .12s ease, background .12s ease;
+    }
+    button:hover { transform: translateY(-1px); border-color: var(--mint-dark); }
+    button:disabled { cursor: not-allowed; opacity: .45; transform: none; }
+    button.primary { background: var(--mint-dark); color: white; border-color: var(--mint-dark); }
+    button.ghost { background: transparent; }
+    button.danger { color: var(--wrong); border-color: rgba(189,63,53,.35); }
+    button.icon { width: 42px; height: 42px; padding: 0; display: inline-grid; place-items: center; }
+    button.active { border-color: var(--mint-dark); background: var(--mint); }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fff;
+      color: var(--ink);
+    }
+    textarea { min-height: 140px; resize: vertical; }
+    .app { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px clamp(16px, 4vw, 44px);
+      border-bottom: 1px solid var(--line);
+      background: rgba(251,251,245,.92);
+      backdrop-filter: blur(10px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: var(--ink);
+      color: #fff;
+      font-weight: 900;
+      letter-spacing: 0;
+    }
+    .nav { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+    main { width: min(1160px, calc(100% - 28px)); margin: 0 auto; padding: 28px 0 52px; }
+    .hero {
+      min-height: calc(100vh - 92px);
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(280px, .95fr);
+      gap: clamp(24px, 5vw, 58px);
+      align-items: center;
+      padding-bottom: 42px;
+    }
+    h1, h2, h3 { margin: 0; line-height: 1.16; letter-spacing: 0; }
+    h1 { font-size: clamp(42px, 7vw, 78px); max-width: 760px; }
+    h2 { font-size: clamp(26px, 4vw, 42px); }
+    h3 { font-size: 19px; }
+    p { line-height: 1.7; color: var(--muted); }
+    .hero-copy { max-width: 760px; }
+    .hero-copy p { font-size: 18px; max-width: 680px; }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(86px, 1fr));
+      gap: 10px;
+      margin-top: 26px;
+    }
+    .workbook-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .workbook-card {
+      min-height: 150px;
+      display: grid;
+      align-content: space-between;
+      gap: 16px;
+      text-align: left;
+      background: #fff;
+    }
+    .workbook-card .segmented { justify-content: flex-start; }
+    .workbook-card-main {
+      border: 0;
+      padding: 0;
+      background: transparent;
+      text-align: left;
+    }
+    .action-menu { position: relative; display: inline-block; }
+    .action-menu summary {
+      list-style: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .action-menu summary::-webkit-details-marker { display: none; }
+    .action-menu[open] summary { border-color: var(--mint-dark); background: #f7fbf8; }
+    .action-menu-content {
+      position: absolute;
+      right: 0;
+      z-index: 30;
+      display: grid;
+      gap: 6px;
+      min-width: 132px;
+      margin-top: 6px;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: var(--shadow);
+    }
+    .action-menu-content button { width: 100%; text-align: left; }
+    .workbook-card strong { display: block; font-size: 22px; }
+    .workbook-card span { display: block; color: var(--muted); line-height: 1.6; }
+    .level-btn {
+      min-height: 86px;
+      text-align: left;
+      border-color: rgba(47,107,85,.24);
+      background: linear-gradient(180deg, #fff, #f7fbf8);
+    }
+    .level-btn strong { display: block; font-size: 25px; }
+    .level-btn span { display: block; color: var(--muted); font-size: 12px; margin-top: 6px; }
+    .source-board {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+      min-height: 420px;
+    }
+    .source-list { display: grid; gap: 10px; margin-top: 16px; }
+    .source-row {
+      display: grid;
+      grid-template-columns: 76px 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdfb;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 26px;
+      border-radius: 999px;
+      padding: 3px 9px;
+      color: var(--mint-dark);
+      background: var(--mint);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tag.warn { color: #74500d; background: #f6e6b7; }
+    .tag.demo { color: #794034; background: #f6d3ca; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: clamp(16px, 3vw, 28px);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .field { display: grid; gap: 7px; }
+    label { color: var(--muted); font-size: 13px; font-weight: 700; }
+    .mode-tabs, .segmented { display: flex; flex-wrap: wrap; gap: 8px; }
+    .question-shell { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; align-items: start; }
+    .question-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .prompt {
+      font-size: 21px;
+      line-height: 1.75;
+      padding: 18px;
+      border-left: 5px solid var(--mint-dark);
+      background: #f7fbf8;
+      border-radius: 8px;
+      margin: 12px 0 16px;
+      white-space: pre-wrap;
+    }
+    .choices { display: grid; gap: 10px; }
+    .choice {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 10px;
+      align-items: center;
+      text-align: left;
+      min-height: 58px;
+    }
+    .choice .key {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #eef5f1;
+      font-weight: 800;
+    }
+    .choice.selected { border-color: var(--blue); background: #edf5fb; }
+    .choice.correct { border-color: var(--right); background: #eef8f2; }
+    .choice.wrong { border-color: var(--wrong); background: #fff1ee; }
+    .side-stack { display: grid; gap: 12px; }
+    .mini-panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fff;
+    }
+    .progress-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+      gap: 7px;
+      margin-top: 12px;
+    }
+    .jump {
+      min-width: 0;
+      padding: 8px 0;
+      font-weight: 800;
+    }
+    .jump.answered { background: var(--mint); border-color: var(--mint-dark); }
+    .answer-box {
+      display: none;
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fffdf4;
+    }
+    .answer-box.visible { display: block; }
+    .answer-box strong { color: var(--right); }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .summary-item {
+      display: grid;
+      gap: 5px;
+      min-height: 82px;
+      justify-items: start;
+      align-content: center;
+    }
+    .summary-item.right { border-color: rgba(32,122,74,.45); background: #eef8f2; }
+    .summary-item.wrong { border-color: rgba(189,63,53,.45); background: #fff1ee; }
+    .summary-item.blank { border-color: rgba(216,169,55,.6); background: #fff8e6; }
+    .list { display: grid; gap: 12px; }
+    .list-item {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .muted { color: var(--muted); }
+    .rich-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px 8px 0 0;
+      background: #f7fbf8;
+    }
+    .tool-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      margin-left: 4px;
+    }
+    .rich-toolbar button { min-width: 36px; height: 34px; padding: 0 9px; }
+    .rich-toolbar select { width: auto; min-width: 76px; height: 34px; padding: 0 8px; }
+    .swatch {
+      width: 28px !important;
+      min-width: 28px !important;
+      height: 28px !important;
+      border-radius: 50%;
+      padding: 0 !important;
+      border-color: rgba(23,32,29,.2);
+    }
+    .rich-editor {
+      min-height: 120px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-top: 0;
+      border-radius: 0 0 8px 8px;
+      background: #fff;
+      outline: none;
+      line-height: 1.7;
+    }
+    .rich-editor:empty::before { content: attr(data-placeholder); color: #9aa5a1; }
+    .category-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .category-bar select, .category-bar input { width: min(220px, 100%); }
+    .item-head {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .item-head input { width: auto; margin-top: 4px; }
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(23,32,29,.34);
+      z-index: 80;
+    }
+    .modal.active { display: flex; }
+    .modal-panel {
+      width: min(520px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+    .check-list { display: grid; gap: 10px; margin: 14px 0; }
+    .check-row { display: flex; gap: 10px; align-items: center; }
+    .check-row input { width: auto; }
+    .inline-manager {
+      display: grid;
+      grid-template-columns: minmax(160px, 240px) minmax(180px, 1fr) auto;
+      gap: 10px;
+      align-items: end;
+      margin: 12px 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdfb;
+    }
+    .locked {
+      opacity: .58;
+      pointer-events: none;
+    }
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+    .export-list {
+      max-height: 260px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fbfdfb;
+    }
+    .masked {
+      filter: blur(5px);
+      user-select: none;
+      cursor: pointer;
+    }
+    .print-root { display: none; }
+    .import-help {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      background: #f5f7f6;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      overflow: auto;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s ease, transform .18s ease;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+    @media (max-width: 860px) {
+      .hero, .question-shell, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .level-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .nav { justify-content: flex-start; }
+      .source-row { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: white; }
+      .app, .toast { display: none !important; }
+      .print-root {
+        display: block;
+        color: #111;
+        font-family: "Microsoft YaHei", "Yu Gothic", sans-serif;
+        padding: 12mm;
+        font-size: 10.5pt;
+        line-height: 1.55;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        color-adjust: exact;
+      }
+      .print-root * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        color-adjust: exact;
+      }
+      .print-root.print-compact { font-size: 9.5pt; line-height: 1.45; }
+      .print-root.print-comfort { font-size: 11.5pt; line-height: 1.75; }
+      .print-root h1 { font-size: 18pt; margin: 0 0 10mm; }
+      .print-root h2 { font-size: 12pt; line-height: 1.5; margin: 0 0 5mm; }
+      .print-root h3 { font-size: 11pt; margin: 5mm 0 2mm; }
+      .print-root ol { margin: 0 0 4mm 6mm; padding-left: 5mm; }
+      .print-root p { color: #111; margin: 2mm 0; line-height: 1.55; }
+      .print-item { break-inside: avoid; border-bottom: 1px solid #bbb; padding: 6mm 0; }
+      .print-muted { color: #555; font-size: 8.5pt; margin-bottom: 3mm; }
+      .print-answer { margin-top: 4mm; padding: 3mm; border: 1px solid #ccc; background: #fafafa; }
+      .print-note { margin-top: 4mm; padding-top: 3mm; border-top: 1px dashed #aaa; }
+      .rich-print { line-height: 1.65; }
+      .rich-print span[style],
+      .rich-print font[style] {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        color-adjust: exact;
+      }
+      .rich-print font[size="1"] { font-size: 8pt; }
+      .rich-print font[size="2"] { font-size: 9pt; }
+      .rich-print font[size="3"] { font-size: 10.5pt; }
+      .rich-print font[size="4"] { font-size: 12pt; }
+      .rich-print font[size="5"] { font-size: 14pt; }
+      .rich-print font[size="6"] { font-size: 16pt; }
+      .rich-print font[size="7"] { font-size: 18pt; }
+    }
+  </style>
+</head>
+<body>
+  <div class="modal active" id="identityGate">
+    <div class="modal-panel">
+      <h3>进入题库</h3>
+      <p class="muted">请输入用户名。数据会按当前用户名进行本地保存和云端同步。</p>
+      <div class="field">
+        <label for="gateUsername">用户名</label>
+        <input id="gateUsername" placeholder="请输入用户名">
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label for="gatePassword">密码</label>
+        <input id="gatePassword" type="password" placeholder="请输入密码">
+      </div>
+      <div class="modal-actions">
+        <button class="primary" id="enterApp">进入</button>
+      </div>
+    </div>
+  </div>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">日</div>
+        <div>
+          <div>日语能力考题库</div>
+          <small class="muted">本地练习版</small>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="ghost" id="backButton" title="返回上一页" disabled>返回</button>
+        <button class="ghost" data-route="home">首页</button>
+        <button class="ghost" data-route="favorites">我的收藏</button>
+        <button class="ghost" data-route="notes">我的笔记</button>
+        <button class="ghost" data-route="wrongs">错题集</button>
+        <button class="ghost" data-route="backup">数据同步</button>
+        <button class="ghost" data-route="import">导入题目</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="home" class="section active">
+        <div class="hero">
+          <div class="hero-copy">
+            <span class="tag demo">初版原型</span>
+            <h1>日语真题练习，从级别和题型开始。</h1>
+            <p>这是一个本地网页题库。练习记录、收藏和笔记会保存在当前浏览器里；后续 OCR 出来的真题可以按内置 JSON 结构导入。</p>
+            <div class="level-grid" id="levelGrid"></div>
+            <div class="hero-actions">
+              <button class="primary" data-route="favorites">我的收藏</button>
+              <button data-route="notes">我的笔记</button>
+              <button data-route="wrongs" id="wrongHomeButton">错题集</button>
+              <button data-route="backup">数据同步</button>
+              <button data-route="import">导入题目</button>
+            </div>
+          </div>
+          <aside class="source-board">
+            <h3>已登记资料</h3>
+            <p>这些 PDF 已放入资料清单；当前页面先使用流程测试样题。PDF 内容需要 OCR 后才能转为正式题库。</p>
+            <div class="source-list" id="sourceList"></div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="backup" class="section">
+        <div class="toolbar">
+          <div>
+            <span class="tag">同步</span>
+            <h2>数据同步</h2>
+          </div>
+        </div>
+        <div class="panel">
+          <p>这里管理当前浏览器中的同步数据。配置云端后，可在不同设备用同一用户名上传或下载同一份题库数据。</p>
+          <div class="grid-2" id="manualDataTools">
+            <div class="mini-panel" id="manualBackupPanel">
+              <h3>导出备份</h3>
+              <p class="muted">下载一个 JSON 文件，之后可在任意设备的同一网页中恢复。</p>
+              <button class="primary" id="exportBackup">导出全部数据 JSON</button>
+            </div>
+            <div class="mini-panel" id="manualRestorePanel">
+              <h3>恢复备份</h3>
+              <p class="muted">恢复会覆盖当前浏览器里的本地数据。建议先导出现有备份。</p>
+              <input type="file" id="backupFile" accept="application/json,.json">
+              <button id="restoreBackup" style="margin-top:12px">从备份恢复</button>
+            </div>
+          </div>
+          <div class="mini-panel" style="margin-top:16px">
+            <h3>轻量同步</h3>
+            <p class="muted">需要 Supabase 免费项目。填入项目 URL 和 anon key 后，可按当前用户名上传/下载数据。</p>
+            <p class="muted" id="syncUserHint"></p>
+            <div class="grid-2">
+              <div class="field">
+                <label for="syncUrl">Supabase URL</label>
+                <input id="syncUrl" placeholder="https://xxxx.supabase.co">
+              </div>
+              <div class="field">
+                <label for="syncKey">Supabase anon key</label>
+                <input id="syncKey" placeholder="eyJ...">
+              </div>
+            </div>
+            <div class="segmented" style="margin-top:12px">
+              <button id="saveSyncSettings">保存同步设置</button>
+              <button class="primary" id="syncUpload">上传到云端</button>
+              <button id="syncDownload">从云端下载</button>
+            </div>
+            <p class="muted" id="syncStatus"></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="workbooks" class="section">
+        <div class="toolbar">
+          <div>
+            <span class="tag" id="workbookLevelTag">N5</span>
+            <h2>选择练习册</h2>
+          </div>
+          <button class="primary" id="addWorkbook">添加练习册并导入</button>
+        </div>
+        <div class="panel">
+          <p class="muted">同一级别下可以放真题，也可以放红宝书、蓝宝书、专项练习等。导入 JSON 时写入对应练习册名称即可归类。</p>
+          <div class="category-bar" id="workbookCategoryTools"></div>
+          <div class="workbook-grid" id="workbookGrid"></div>
+        </div>
+      </section>
+
+      <section id="setup" class="section">
+        <div class="toolbar">
+          <div>
+            <span class="tag" id="setupLevelTag">N5</span>
+            <h2 id="setupTitle">选择练习方式</h2>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="mode-tabs">
+            <button class="active" id="modeYear">年份整套</button>
+            <button id="modeType">题型专项</button>
+          </div>
+          <div class="grid-3" style="margin-top:18px">
+            <div class="field">
+              <label for="yearSelect" id="yearSelectLabel">年份</label>
+              <select id="yearSelect"></select>
+            </div>
+            <div class="field type-only">
+              <label for="categorySelect">题型</label>
+              <select id="categorySelect"></select>
+            </div>
+            <div class="field type-only">
+              <label for="orderSelect">顺序</label>
+              <select id="orderSelect">
+                <option value="normal">正序</option>
+                <option value="shuffle">乱序</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2 type-only" style="margin-top:16px">
+            <div class="field">
+              <label for="feedbackSelect">答案显示</label>
+              <select id="feedbackSelect">
+                <option value="instant">点击选项后立即显示答案解析</option>
+                <option value="summary">提交后只在总页显示正误</option>
+              </select>
+            </div>
+          </div>
+          <p id="setupCount" class="muted"></p>
+          <button class="primary" id="startPractice">开始练习</button>
+        </div>
+      </section>
+
+      <section id="practice" class="section">
+        <div class="toolbar">
+          <div>
+            <span class="tag" id="practiceScope">练习中</span>
+            <h2 id="practiceTitle">第 1 题</h2>
+          </div>
+          <div class="segmented">
+            <button id="prevQuestion">上一题</button>
+            <button id="nextQuestion">下一题</button>
+            <button class="primary" id="submitPractice">提交</button>
+          </div>
+        </div>
+        <div class="question-shell">
+          <article class="panel">
+            <div class="question-meta" id="questionMeta"></div>
+            <div class="prompt" id="questionPrompt"></div>
+            <div class="choices" id="choices"></div>
+            <div class="answer-box" id="answerBox"></div>
+          </article>
+          <aside class="side-stack">
+            <div class="mini-panel">
+              <h3>题目导航</h3>
+              <div class="progress-grid" id="questionJumps"></div>
+            </div>
+            <div class="mini-panel">
+              <h3>本题操作</h3>
+              <div class="side-stack" style="margin-top:12px">
+                <button id="favoriteQuestion">收藏本题</button>
+                <button id="openNoteForQuestion">记录笔记</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="summary" class="section">
+        <div class="toolbar">
+          <div>
+            <span class="tag" id="summaryScope">结果</span>
+            <h2 id="summaryTitle">作答总览</h2>
+          </div>
+          <div class="segmented">
+            <button id="retryWrong">重练错题</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3 id="scoreLine"></h3>
+          <p class="muted">点击题号可进入该题的答案与解析页。</p>
+          <div class="summary-grid" id="summaryGrid"></div>
+        </div>
+      </section>
+
+      <section id="review" class="section">
+        <div class="toolbar">
+          <div>
+            <span class="tag" id="reviewTag">解析</span>
+            <h2 id="reviewTitle">答案与解析</h2>
+          </div>
+          <div class="segmented">
+            <button id="backToSummary">返回总览</button>
+            <button id="reviewFavorite">收藏本题</button>
+            <button id="reviewNote">记录笔记</button>
+          </div>
+        </div>
+        <article class="panel" id="reviewContent"></article>
+      </section>
+
+      <section id="favorites" class="section">
+        <div class="toolbar">
+          <div>
+            <span class="tag">收藏</span>
+            <h2>我的收藏</h2>
+          </div>
+          <div class="segmented">
+            <button id="exportFavorites">导出 PDF</button>
+          </div>
+        </div>
+        <div class="category-bar" id="favoritesTools"></div>
+        <div class="list" id="favoritesList"></div>
+      </section>
+
+      <section id="notes" class="section">
+        <div class="toolbar">
+          <div>
+            <span class="tag">笔记</span>
+            <h2>我的笔记</h2>
+          </div>
+          <div class="segmented">
+            <button id="exportNotes">导出 PDF</button>
+          </div>
+        </div>
+        <div class="category-bar" id="notesTools"></div>
+        <div class="list" id="notesList"></div>
+      </section>
+
+      <section id="wrongs" class="section">
+        <div class="toolbar">
+          <div>
+            <span class="tag">错题</span>
+            <h2>错题集</h2>
+          </div>
+          <button id="exportWrongs">导出 PDF</button>
+        </div>
+        <div class="category-bar" id="wrongsTools"></div>
+        <div class="list" id="wrongsList"></div>
+      </section>
+
+      <section id="import" class="section">
+        <div class="toolbar">
+          <div>
+            <span class="tag warn">JSON 导入</span>
+            <h2>导入题目数据</h2>
+          </div>
+        </div>
+        <div class="panel">
+          <p id="importHint">把 OCR 整理后的题目 JSON 粘贴到这里即可加入本地题库。正式数据会覆盖同 ID 的样题，不会清空收藏和笔记。</p>
+          <div class="grid-2">
+            <div class="field">
+              <label for="importText">JSON 数据</label>
+              <textarea id="importText"></textarea>
+              <button class="primary" id="importData">导入</button>
+            </div>
+            <div>
+              <h3>格式示例</h3>
+              <pre class="import-help">[
+  {
+    "id": "n4-2021-07-moji-001",
+    "level": "N4",
+    "book": "红宝书",
+    "year": "2021-07",
+    "category": "文字",
+    "section": "問題1",
+    "number": 1,
+    "prompt": "题干文本",
+    "choices": ["选项1", "选项2", "选项3", "选项4"],
+    "answerIndex": 0,
+    "explanation": "解析文本",
+    "source": "2021年7月N4真题（含答案）.pdf",
+    "origin": "official"
+  }
+]</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="print-root" id="printRoot"></div>
+  <div class="toast" id="toast"></div>
+  <div class="modal" id="categoryModal">
+    <div class="modal-panel">
+      <h3 id="categoryModalTitle">选择分类</h3>
+      <p class="muted" id="categoryModalHint"></p>
+      <div class="check-list" id="categoryChecks"></div>
+      <div class="field">
+        <label for="newCategoryName">创建新分类</label>
+        <input id="newCategoryName" placeholder="例如：易错题、助词、阅读长难句">
+      </div>
+      <div class="segmented" style="margin-top:16px">
+        <button class="primary" id="saveCategoryChoice">保存</button>
+        <button id="cancelCategoryChoice">取消</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="inputModal">
+    <div class="modal-panel">
+      <h3 id="inputModalTitle">输入内容</h3>
+      <p class="muted" id="inputModalHint"></p>
+      <div class="field">
+        <label id="inputModalLabel" for="inputModalValue">名称</label>
+        <input id="inputModalValue">
+      </div>
+      <div class="modal-actions">
+        <button class="primary" id="confirmInputModal">保存</button>
+        <button id="cancelInputModal">取消</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="confirmModal">
+    <div class="modal-panel">
+      <h3 id="confirmModalTitle">确认操作</h3>
+      <p class="muted" id="confirmModalHint"></p>
+      <div class="modal-actions">
+        <button class="danger" id="confirmDangerAction">确认</button>
+        <button id="cancelConfirmAction">取消</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="exportModal">
+    <div class="modal-panel">
+      <h3 id="exportModalTitle">导出 PDF</h3>
+      <p class="muted" id="exportModalHint">选择要导出的分类、题目和内容。</p>
+      <div class="grid-2">
+        <div class="field">
+          <label for="exportCategoryFilter">分类</label>
+          <select id="exportCategoryFilter"></select>
+        </div>
+        <div class="field">
+          <label for="exportAnswerMode">内容</label>
+          <select id="exportAnswerMode">
+            <option value="questions">只导出题目</option>
+            <option value="answers">题目 + 答案解析</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:12px">
+        <div class="field">
+          <label for="exportLayoutMode">排版</label>
+          <select id="exportLayoutMode">
+            <option value="print-compact">紧凑</option>
+            <option value="">标准</option>
+            <option value="print-comfort">宽松</option>
+          </select>
+        </div>
+        <label class="check-row"><input type="checkbox" id="exportKeepRich" checked>保留富文本标记</label>
+      </div>
+      <button id="exportSelectAll" style="margin-top:12px">全选题目</button>
+      <div class="export-list" id="exportItemList" style="margin-top:12px"></div>
+      <div class="modal-actions">
+        <button class="primary" id="confirmExport">导出</button>
+        <button id="cancelExport">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./sync-config.js"></script>
+  <script>
+    const DEPLOY_SYNC_CONFIG = window.JLPT_SYNC_CONFIG || {};
+    const sourceFiles = [
+      { level: "N3", year: "2018-12", book: "真题", name: "2018年12月N3试卷_解析_听力原文_高清扫描.PDF" },
+      { level: "N2", year: "2019-07", book: "真题", name: "2019年7月N2真题及答案.pdf" },
+      { level: "N3", year: "2019-07", book: "真题", name: "2019年7月N3试卷_解析_听力原文_高清扫描.PDF" },
+      { level: "N2", year: "2021-07", book: "真题", name: "2021年7月N2真题及全解析.pdf" },
+      { level: "N4", year: "2021-07", book: "真题", name: "2021年7月N4真题（含答案）.pdf" },
+      { level: "N4", year: "2023-07", book: "真题", name: "2023年7月日语N4答案及解析（含听力原文）.pdf" },
+      { level: "N1", year: "2011-12", book: "真题", name: "n1-2011.12真题+答案+听力原文.pdf" },
+      { level: "N1", year: "2012-07", book: "真题", name: "n1-2012.7真题+答案+听力原文.pdf" },
+      { level: "N5", year: "2012-12", book: "真题", name: "N5-2012年12月-真题+解析+听力原文-高清打印版..pdf" },
+      { level: "N5", year: "2013-07", book: "真题", name: "N5-2013年7月-真题+解析+听力原文-高清打印版..pdf" }
+    ];
+
+    const defaultWorkbooks = [
+      { name: "真题", category: "真题" },
+      { name: "红宝书", category: "教材" },
+      { name: "蓝宝书", category: "教材" },
+      { name: "红蓝宝书", category: "教材" },
+      { name: "专项练习", category: "专项" }
+    ];
+    const defaultWorkbookCategories = ["真题", "教材", "专项", "自定义"];
+
+    const seedQuestions = [
+      {
+        id: "demo-n5-2012-12-moji-001",
+        level: "N5",
+        year: "2012-12",
+        category: "文字",
+        section: "流程测试",
+        number: 1,
+        prompt: "下線のことばはどう読みますか。\n今日は学校へ行きます。",
+        choices: ["がっこう", "がくせい", "こうこう", "きょうしつ"],
+        answerIndex: 0,
+        explanation: "「学校」的读音是「がっこう」。正式真题 OCR 后会替换此样题。",
+        source: "N5-2012年12月-真题+解析+听力原文-高清打印版..pdf",
+        origin: "demo"
+      },
+      {
+        id: "demo-n5-2013-07-goi-001",
+        level: "N5",
+        year: "2013-07",
+        category: "語彙",
+        section: "流程测试",
+        number: 2,
+        prompt: "（　）に何を入れますか。\nつくえの上に本が（　）。",
+        choices: ["います", "あります", "いきます", "きます"],
+        answerIndex: 1,
+        explanation: "无生命物体存在用「あります」。",
+        source: "N5-2013年7月-真题+解析+听力原文-高清打印版..pdf",
+        origin: "demo"
+      },
+      {
+        id: "demo-n4-2021-07-bunpo-001",
+        level: "N4",
+        year: "2021-07",
+        category: "文法",
+        section: "流程测试",
+        number: 1,
+        prompt: "（　）に入る最もよいものを選んでください。\n雨が降りそうですから、かさを持って（　）。",
+        choices: ["いきます", "います", "あります", "しまいます"],
+        answerIndex: 0,
+        explanation: "「持っていきます」表示带着某物去。",
+        source: "2021年7月N4真题（含答案）.pdf",
+        origin: "demo"
+      },
+      {
+        id: "demo-n4-2023-07-dokkai-001",
+        level: "N4",
+        year: "2023-07",
+        category: "読解",
+        section: "流程测试",
+        number: 2,
+        prompt: "短い文章を読んでください。\n田中さんは日曜日に友だちと映画を見ました。そのあと、駅前で食事をしました。\n田中さんは映画のあと何をしましたか。",
+        choices: ["家へ帰りました", "食事をしました", "買い物をしました", "学校へ行きました"],
+        answerIndex: 1,
+        explanation: "文章中写着「そのあと、駅前で食事をしました」。",
+        source: "2023年7月日语N4答案及解析（含听力原文）.pdf",
+        origin: "demo"
+      },
+      {
+        id: "demo-n3-2018-12-goi-001",
+        level: "N3",
+        year: "2018-12",
+        category: "語彙",
+        section: "流程测试",
+        number: 1,
+        prompt: "文の意味に合う言葉を選んでください。\nこの店は駅から近くて、とても（　）です。",
+        choices: ["便利", "危険", "複雑", "失礼"],
+        answerIndex: 0,
+        explanation: "离车站近，所以是「便利」。",
+        source: "2018年12月N3试卷_解析_听力原文_高清扫描.PDF",
+        origin: "demo"
+      },
+      {
+        id: "demo-n3-2019-07-chokai-001",
+        level: "N3",
+        year: "2019-07",
+        category: "聴解",
+        section: "流程测试",
+        number: 2,
+        prompt: "音声を聞いて答える形式のサンプルです。\n男の人は明日どこへ行きますか。",
+        choices: ["会社", "病院", "図書館", "空港"],
+        answerIndex: 2,
+        explanation: "正式版中可把听力原文放在题干，音频文件可作为后续扩展。",
+        source: "2019年7月N3试卷_解析_听力原文_高清扫描.PDF",
+        origin: "demo"
+      },
+      {
+        id: "demo-n2-2019-07-bunpo-001",
+        level: "N2",
+        year: "2019-07",
+        category: "文法",
+        section: "流程测试",
+        number: 1,
+        prompt: "次の文の（　）に入る最もよいものを選んでください。\n彼は忙しい（　）、毎日日本語の勉強を続けている。",
+        choices: ["一方で", "にもかかわらず", "にしたがって", "というより"],
+        answerIndex: 1,
+        explanation: "「にもかかわらず」表示逆接，符合“虽然忙但仍继续学习”。",
+        source: "2019年7月N2真题及答案.pdf",
+        origin: "demo"
+      },
+      {
+        id: "demo-n2-2021-07-dokkai-001",
+        level: "N2",
+        year: "2021-07",
+        category: "読解",
+        section: "流程测试",
+        number: 2,
+        prompt: "文章を読んで、筆者の考えとして最も近いものを選んでください。\n言葉を学ぶことは、単語を覚えるだけでなく、その背景にある考え方を知ることでもある。",
+        choices: ["単語暗記だけで十分だ", "背景を知ることも大切だ", "文法は必要ない", "会話練習は意味がない"],
+        answerIndex: 1,
+        explanation: "笔者强调学习语言也要理解背后的思维和背景。",
+        source: "2021年7月N2真题及全解析.pdf",
+        origin: "demo"
+      },
+      {
+        id: "demo-n1-2011-12-goi-001",
+        level: "N1",
+        year: "2011-12",
+        category: "語彙",
+        section: "流程测试",
+        number: 1,
+        prompt: "文脈に合う語を選んでください。\n長年の研究成果がようやく社会に（　）された。",
+        choices: ["還元", "中断", "回避", "推測"],
+        answerIndex: 0,
+        explanation: "「社会に還元される」表示成果回馈社会。",
+        source: "n1-2011.12真题+答案+听力原文.pdf",
+        origin: "demo"
+      },
+      {
+        id: "demo-n1-2012-07-bunpo-001",
+        level: "N1",
+        year: "2012-07",
+        category: "文法",
+        section: "流程测试",
+        number: 2,
+        prompt: "（　）に入る最もよいものを選んでください。\n彼の発言は、誤解を招き（　）表現だった。",
+        choices: ["かねない", "ようがない", "ずにはおかない", "にたえない"],
+        answerIndex: 0,
+        explanation: "「かねない」表示有可能导致不好的结果。",
+        source: "n1-2012.7真题+答案+听力原文.pdf",
+        origin: "demo"
+      }
+    ];
+
+    const STORAGE_KEY = "jlpt_bank_v1";
+    const LAST_USER_KEY = "jlpt_bank_last_user";
+    let activeStorageKey = STORAGE_KEY;
+    const state = {
+        route: "home",
+        selectedLevel: "N5",
+        selectedBook: "真题",
+        setupMode: "year",
+      questions: [],
+      practice: null,
+      reviewFrom: "summary",
+      history: [],
+      categoryModal: null,
+      exportKind: null,
+      inputModal: null,
+      confirmModal: null
+    };
+
+    function defaultStore() {
+      return {
+        questions: normalizeQuestions(seedQuestions),
+        workbooks: defaultWorkbooks,
+        workbookCategories: defaultWorkbookCategories,
+        favoriteCategories: ["默认"],
+        noteCategories: ["默认"],
+        wrongCategories: ["默认"],
+        favorites: {},
+        notes: {},
+      wrongs: {},
+      profile: { username: "" },
+        sync: defaultSyncSettings(),
+      sessions: []
+      };
+    }
+
+    function loadStore(key = STORAGE_KEY) {
+      const raw = localStorage.getItem(key);
+      if (!raw) return defaultStore();
+      try {
+        const parsed = JSON.parse(raw);
+        return {
+          questions: normalizeQuestions(Array.isArray(parsed.questions) ? parsed.questions : seedQuestions),
+          workbooks: normalizeWorkbooks(parsed.workbooks),
+          workbookCategories: normalizeWorkbookCategories(parsed.workbookCategories, parsed.workbooks),
+          favoriteCategories: normalizeCategories(parsed.favoriteCategories),
+          noteCategories: normalizeCategories(parsed.noteCategories),
+          wrongCategories: normalizeCategories(parsed.wrongCategories),
+          favorites: parsed.favorites || {},
+          notes: parsed.notes || {},
+          wrongs: parsed.wrongs || {},
+          profile: parsed.profile || { username: "" },
+          sync: normalizeSyncSettings(parsed.sync),
+          sessions: Array.isArray(parsed.sessions) ? parsed.sessions : []
+        };
+      } catch {
+        return defaultStore();
+      }
+    }
+
+    let store = loadStore();
+    let currentPassword = "";
+    let autoSyncTimer = null;
+
+    function userStorageKey(username) {
+      return `${STORAGE_KEY}_${encodeURIComponent(username)}`;
+    }
+
+    function normalizeQuestions(questions) {
+      return questions.map(q => ({ ...q, book: q.book || "真题", group: q.group || q.year || "默认" }));
+    }
+
+    function normalizeWorkbooks(workbooks) {
+      const incoming = Array.isArray(workbooks) ? workbooks : [];
+      const normalized = [...defaultWorkbooks, ...incoming.map(item => {
+        if (typeof item === "string") return { name: item, category: defaultWorkbookCategory(item) };
+        return { name: item.name, category: item.category || defaultWorkbookCategory(item.name) };
+      })].filter(item => item.name);
+      const byName = new Map();
+      normalized.forEach(item => byName.set(item.name, item));
+      return [...byName.values()];
+    }
+
+    function normalizeWorkbookCategories(categories, workbooks) {
+      const fromBooks = normalizeWorkbooks(workbooks).map(book => book.category);
+      return [...new Set([...defaultWorkbookCategories, ...(Array.isArray(categories) ? categories : []), ...fromBooks].filter(Boolean))];
+    }
+
+    function workbookNames() {
+      return store.workbooks.map(book => book.name);
+    }
+
+    function workbookByName(name) {
+      return store.workbooks.find(book => book.name === name);
+    }
+
+    function defaultWorkbookCategory(name) {
+      if (name === "真题") return "真题";
+      if (["红宝书", "蓝宝书", "红蓝宝书"].includes(name)) return "教材";
+      if (name && name.includes("专项")) return "专项";
+      return "自定义";
+    }
+
+    function normalizeCategories(categories) {
+      return [...new Set(["默认", ...(Array.isArray(categories) ? categories : [])].filter(Boolean))];
+    }
+
+    function defaultSyncSettings() {
+      return {
+        supabaseUrl: DEPLOY_SYNC_CONFIG.supabaseUrl || "",
+        supabaseKey: DEPLOY_SYNC_CONFIG.supabaseAnonKey || "",
+        lastSyncedAt: "",
+        autoSync: true
+      };
+    }
+
+    function normalizeSyncSettings(sync) {
+      const defaults = defaultSyncSettings();
+      return {
+        ...defaults,
+        ...(sync || {}),
+        supabaseUrl: (sync && sync.supabaseUrl) || defaults.supabaseUrl,
+        supabaseKey: (sync && sync.supabaseKey) || defaults.supabaseKey,
+        autoSync: sync && typeof sync.autoSync === "boolean" ? sync.autoSync : true
+      };
+    }
+
+    function saveStore(options = {}) {
+      localStorage.setItem(activeStorageKey, JSON.stringify(store));
+      if (!options.skipAutoSync) scheduleAutoSync();
+    }
+
+    function $(id) { return document.getElementById(id); }
+
+    function toast(message) {
+      const node = $("toast");
+      node.textContent = message;
+      node.classList.add("show");
+      window.clearTimeout(toast.timer);
+      toast.timer = window.setTimeout(() => node.classList.remove("show"), 1800);
+    }
+
+    function route(name, options = {}) {
+      if (name !== "home" && !hasUsername()) {
+        showIdentityGate();
+        return;
+      }
+      if (!options.skipHistory && state.route && state.route !== name) {
+        state.history.push(state.route);
+      }
+      state.route = name;
+      document.querySelectorAll(".section").forEach(s => s.classList.toggle("active", s.id === name));
+      document.querySelectorAll("[data-route]").forEach(btn => btn.classList.toggle("active", btn.dataset.route === name));
+      $("backButton").disabled = state.history.length === 0;
+      if (name === "home") renderHome();
+      if (name === "backup") renderBackup();
+      if (name === "workbooks") renderWorkbooks();
+      if (name === "setup") renderSetup();
+      if (name === "practice") renderPractice();
+      if (name === "summary") renderSummary();
+      if (name === "favorites") renderFavorites();
+      if (name === "notes") renderNotes();
+      if (name === "wrongs") renderWrongs();
+      if (name === "import") renderImport();
+    }
+
+    function goBack() {
+      const previous = state.history.pop();
+      route(previous || "home", { skipHistory: true });
+    }
+
+    function renderHome() {
+      const levels = ["N5", "N4", "N3", "N2", "N1"];
+      $("levelGrid").innerHTML = levels.map(level => {
+        const qCount = store.questions.filter(q => q.level === level).length;
+        const srcCount = sourceFiles.filter(s => s.level === level).length;
+        return `<button class="level-btn" data-level="${level}">
+          <strong>${level}</strong>
+          <span>${srcCount} 份资料 / ${qCount} 道本地题</span>
+        </button>`;
+      }).join("");
+      $("levelGrid").querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.selectedLevel = btn.dataset.level;
+          route("workbooks");
+        });
+      });
+      $("sourceList").innerHTML = sourceFiles.map(src => {
+        const count = store.questions.filter(q => q.level === src.level && q.year === src.year).length;
+        return `<div class="source-row">
+          <span class="tag">${src.level}</span>
+          <div>
+            <strong>${src.year}</strong>
+            <div class="muted">${src.name}</div>
+          </div>
+          <span class="tag ${count ? "demo" : "warn"}">${count ? count + " 道样题" : "待 OCR"}</span>
+        </div>`;
+      }).join("");
+      $("wrongHomeButton").textContent = `错题集（${Object.keys(store.wrongs || {}).length}）`;
+    }
+
+    function renderBackup() {
+      const size = new Blob([JSON.stringify(store)]).size;
+      $("restoreBackup").textContent = `从备份恢复`;
+      $("exportBackup").textContent = `导出全部数据 JSON（约 ${Math.max(1, Math.ceil(size / 1024))} KB）`;
+      $("syncUrl").value = store.sync.supabaseUrl || "";
+      $("syncKey").value = store.sync.supabaseKey || "";
+      $("manualDataTools").style.display = isAdminUser() ? "" : "none";
+      $("syncUserHint").textContent = `当前用户名：${store.profile.username || ""}`;
+      $("syncStatus").textContent = store.sync.lastSyncedAt ? `上次同步：${new Date(store.sync.lastSyncedAt).toLocaleString()}` : "尚未同步。";
+    }
+
+    function hasUsername() {
+      return Boolean((store.profile.username || "").trim());
+    }
+
+    function isAdminUser() {
+      return (store.profile.username || "").trim() === "emily";
+    }
+
+    function showIdentityGate() {
+      $("gateUsername").value = localStorage.getItem(LAST_USER_KEY) || store.profile.username || "";
+      $("gatePassword").value = "";
+      $("identityGate").classList.add("active");
+      setTimeout(() => $("gateUsername").focus(), 30);
+    }
+
+    function hideIdentityGate() {
+      $("identityGate").classList.remove("active");
+    }
+
+    async function enterApp() {
+      const username = $("gateUsername").value.trim();
+      const password = $("gatePassword").value;
+      if (!username) return toast("请输入用户名");
+      if (!password) return toast("请输入密码");
+      currentPassword = password;
+      activeStorageKey = userStorageKey(username);
+      const existing = localStorage.getItem(activeStorageKey);
+      store = existing ? loadStore(activeStorageKey) : normalizeBackupStore(store);
+      store.profile.username = username;
+      store.sync = normalizeSyncSettings(store.sync);
+      localStorage.setItem(LAST_USER_KEY, username);
+      saveStore({ skipAutoSync: true });
+      hideIdentityGate();
+      renderHome();
+      await autoDownloadOnLogin();
+    }
+
+    function saveSyncSettings() {
+      store.sync.supabaseUrl = $("syncUrl").value.trim().replace(/\/$/, "");
+      store.sync.supabaseKey = $("syncKey").value.trim();
+      saveStore({ skipAutoSync: true });
+      renderBackup();
+      toast("同步设置已保存");
+    }
+
+    function renderWorkbooks() {
+      $("workbookLevelTag").textContent = state.selectedLevel;
+      renderWorkbookCategoryTools();
+      $("workbookGrid").innerHTML = store.workbooks.map(book => {
+        const qCount = store.questions.filter(q => q.level === state.selectedLevel && q.book === book.name).length;
+        const sourceCount = sourceFiles.filter(s => s.level === state.selectedLevel && s.book === book.name).length;
+        const description = book.name === "真题"
+          ? `${sourceCount} 份真题资料 / ${qCount} 道本地题`
+          : `${qCount} 道本地题，可导入 ${book.name} JSON 包`;
+        return `<div class="workbook-card">
+          <button class="workbook-card-main" data-open-book="${escapeHtml(book.name)}">
+            <span class="tag">${escapeHtml(book.category)}</span>
+            <span><strong>${escapeHtml(book.name)}</strong>${escapeHtml(description)}</span>
+          </button>
+        </div>`;
+      }).join("");
+      $("workbookGrid").querySelectorAll("[data-open-book]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.selectedBook = btn.dataset.openBook;
+          route("setup");
+        });
+      });
+    }
+
+    function renderWorkbookCategoryTools() {
+      $("workbookCategoryTools").innerHTML = `
+        <span class="muted">练习册分类：</span>
+        ${store.workbookCategories.map(c => `<span class="tag">${escapeHtml(c)}</span>`).join("")}
+        <details class="action-menu">
+          <summary>管理分类</summary>
+          <div class="action-menu-content" style="position:static; min-width:520px">
+            <div class="inline-manager">
+              <div class="field">
+                <label for="workbookCategorySelect">选择分类</label>
+                <select id="workbookCategorySelect">${store.workbookCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("")}</select>
+              </div>
+              <div class="field">
+                <label for="workbookCategoryName">新分类名</label>
+                <input id="workbookCategoryName" placeholder="例如：教材、专项、模拟题">
+              </div>
+              <div class="segmented">
+                <button id="addWorkbookCategory">添加</button>
+                <button id="renameWorkbookCategory">修改</button>
+              </div>
+            </div>
+          </div>
+        </details>
+      `;
+      $("addWorkbookCategory").addEventListener("click", addWorkbookCategory);
+      $("renameWorkbookCategory").addEventListener("click", renameWorkbookCategory);
+    }
+
+    function addWorkbook() {
+      openInputModal({
+        title: "添加练习册",
+        hint: "输入练习册名称，例如：新完全掌握、红宝书、蓝宝书。",
+        label: "练习册名称",
+        placeholder: "新练习册名称",
+        onSave: cleaned => {
+          if (workbookNames().includes(cleaned)) return toast("这个练习册已经存在");
+          store.workbooks.push({ name: cleaned, category: defaultWorkbookCategory(cleaned) });
+          store.workbookCategories = normalizeWorkbookCategories(store.workbookCategories, store.workbooks);
+          saveStore();
+          state.selectedBook = cleaned;
+          closeInputModal();
+          route("import");
+        }
+      });
+    }
+
+    function editWorkbook(name) {
+      const book = workbookByName(name);
+      if (!book) return;
+      openInputModal({
+        title: "编辑练习册",
+        hint: "修改练习册名称后，已导入题目会自动迁移到新名称下。",
+        label: "练习册名称",
+        value: book.name,
+        onSave: cleaned => {
+          if (cleaned === book.name) return closeInputModal();
+          if (workbookNames().includes(cleaned)) return toast("这个练习册已经存在");
+          const oldName = book.name;
+          book.name = cleaned;
+          store.questions.forEach(q => { if (q.book === oldName) q.book = cleaned; });
+          sourceFiles.forEach(s => { if (s.book === oldName) s.book = cleaned; });
+          if (state.selectedBook === oldName) state.selectedBook = cleaned;
+          saveStore();
+          closeInputModal();
+          renderWorkbooks();
+        }
+      });
+    }
+
+    function classifyWorkbook(name) {
+      const book = workbookByName(name);
+      if (!book) return;
+      openInputModal({
+        title: "设置练习册分类",
+        hint: `给“${book.name}”设置分类，例如：教材、专项、模拟题。`,
+        label: "分类名称",
+        value: book.category || "自定义",
+        onSave: cleaned => {
+          book.category = cleaned;
+          if (!store.workbookCategories.includes(cleaned)) store.workbookCategories.push(cleaned);
+          saveStore();
+          closeInputModal();
+          renderWorkbooks();
+        }
+      });
+    }
+
+    function deleteWorkbook(name) {
+      if (name === "真题") return toast("真题练习册不能删除");
+      const count = store.questions.filter(q => q.book === name).length;
+      openConfirmModal({
+        title: "删除练习册",
+        hint: `确定删除“${name}”吗？这会同时删除该练习册下 ${count} 道本地题目。`,
+        onConfirm: () => {
+          store.workbooks = store.workbooks.filter(book => book.name !== name);
+          store.questions = store.questions.filter(q => q.book !== name);
+          Object.keys(store.favorites).forEach(id => { if (!findQuestion(id)) delete store.favorites[id]; });
+          Object.keys(store.notes).forEach(id => { if (!findQuestion(id)) delete store.notes[id]; });
+          Object.keys(store.wrongs).forEach(id => { if (!findQuestion(id)) delete store.wrongs[id]; });
+          if (state.selectedBook === name) state.selectedBook = "真题";
+          saveStore();
+          closeConfirmModal();
+          renderWorkbooks();
+        }
+      });
+    }
+
+    function addWorkbookCategory() {
+      const cleaned = $("workbookCategoryName").value.trim();
+      if (!cleaned) return;
+      if (!store.workbookCategories.includes(cleaned)) store.workbookCategories.push(cleaned);
+      saveStore();
+      renderWorkbooks();
+    }
+
+    function renameWorkbookCategory() {
+      const oldClean = $("workbookCategorySelect").value;
+      const nextClean = $("workbookCategoryName").value.trim();
+      if (!nextClean || nextClean === oldClean) return;
+      store.workbookCategories = store.workbookCategories.map(c => c === oldClean ? nextClean : c);
+      store.workbooks.forEach(book => { if (book.category === oldClean) book.category = nextClean; });
+      saveStore();
+      renderWorkbooks();
+    }
+
+    function renderImport() {
+      $("importHint").textContent = `当前导入目标：${state.selectedLevel} / ${state.selectedBook}。JSON 中如果没有 book 字段，会自动归入这个练习册；如果没有 level 字段，会自动归入当前级别。`;
+    }
+
+    function uniqueGroups(level) {
+      const fromSources = sourceFiles.filter(s => s.level === level && s.book === state.selectedBook).map(s => s.year);
+      const fromQuestions = store.questions.filter(q => q.level === level && q.book === state.selectedBook).map(q => q.group || q.year || "默认");
+      return [...new Set([...fromSources, ...fromQuestions])].sort();
+    }
+
+    function uniqueCategoriesForSetup() {
+      const group = $("yearSelect").value;
+      const values = store.questions
+        .filter(q => q.level === state.selectedLevel && q.book === state.selectedBook && (q.group || q.year || "默认") === group)
+        .map(q => q.category)
+        .filter(Boolean);
+      return [...new Set(values.length ? values : ["文字", "語彙", "文法", "読解", "聴解"])];
+    }
+
+    function matchingQuestions() {
+      const group = $("yearSelect").value;
+      let qs = store.questions.filter(q => q.level === state.selectedLevel && q.book === state.selectedBook && (q.group || q.year || "默认") === group);
+      if (state.setupMode === "type") {
+        const category = $("categorySelect").value;
+        qs = qs.filter(q => q.category === category);
+      }
+      return qs;
+    }
+
+    function renderSetup() {
+      $("setupLevelTag").textContent = state.selectedLevel;
+      $("setupTitle").textContent = `${state.selectedLevel} ${state.selectedBook} 练习设置`;
+      $("modeYear").textContent = state.selectedBook === "真题" ? "年份整套" : "整本/章节";
+      $("yearSelectLabel").textContent = state.selectedBook === "真题" ? "年份" : "分组";
+      $("modeYear").classList.toggle("active", state.setupMode === "year");
+      $("modeType").classList.toggle("active", state.setupMode === "type");
+      document.querySelectorAll(".type-only").forEach(el => {
+        el.style.display = state.setupMode === "type" ? "" : "none";
+      });
+      const groups = uniqueGroups(state.selectedLevel);
+      $("yearSelect").innerHTML = groups.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`).join("");
+      if (!groups.length) $("yearSelect").innerHTML = `<option value="">暂无分组</option>`;
+      renderCategorySelect();
+      updateSetupCount();
+    }
+
+    function renderCategorySelect() {
+      const categories = uniqueCategoriesForSetup();
+      $("categorySelect").innerHTML = categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+    }
+
+    function updateSetupCount() {
+      const count = matchingQuestions().length;
+      const suffix = count ? "可以开始练习。" : "该组合还没有题目；可以先导入对应 JSON。";
+      $("setupCount").textContent = `当前筛选到 ${count} 道题，${suffix}`;
+    }
+
+    function shuffleCopy(items) {
+      const copy = [...items];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startPractice(customQuestions) {
+      let qs = customQuestions || matchingQuestions();
+      if (!qs.length) {
+        toast("当前没有可练习题目");
+        return;
+      }
+      if (!customQuestions && state.setupMode === "type" && $("orderSelect").value === "shuffle") qs = shuffleCopy(qs);
+      state.practice = {
+        questions: qs,
+        answers: {},
+        index: 0,
+        feedback: state.setupMode === "type" ? $("feedbackSelect").value : "summary",
+        scope: state.setupMode === "year" ? `${state.selectedLevel} ${state.selectedBook} ${$("yearSelect").value} 整组` : `${state.selectedLevel} ${state.selectedBook} ${$("yearSelect").value} ${$("categorySelect").value}`
+      };
+      route("practice");
+    }
+
+    function currentQuestion() {
+      return state.practice.questions[state.practice.index];
+    }
+
+    function renderPractice() {
+      if (!state.practice) return route("home");
+      const q = currentQuestion();
+      const idx = state.practice.index;
+      const chosen = state.practice.answers[q.id];
+      $("practiceScope").textContent = state.practice.scope;
+      $("practiceTitle").textContent = `第 ${idx + 1} 题 / 共 ${state.practice.questions.length} 题`;
+      $("questionMeta").innerHTML = metaTags(q);
+      $("questionPrompt").textContent = q.prompt;
+      $("choices").innerHTML = q.choices.map((choice, i) => {
+        const classes = ["choice"];
+        if (chosen === i) classes.push("selected");
+        if (state.practice.feedback === "instant" && chosen !== undefined) {
+          if (i === q.answerIndex) classes.push("correct");
+          if (chosen === i && i !== q.answerIndex) classes.push("wrong");
+        }
+        return `<button class="${classes.join(" ")}" data-choice="${i}">
+          <span class="key">${i + 1}</span>
+          <span>${escapeHtml(choice)}</span>
+        </button>`;
+      }).join("");
+      $("choices").querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.practice.answers[q.id] = Number(btn.dataset.choice);
+          renderPractice();
+        });
+      });
+      const box = $("answerBox");
+      box.classList.toggle("visible", state.practice.feedback === "instant" && chosen !== undefined);
+      box.innerHTML = answerHtml(q, chosen);
+      $("favoriteQuestion").textContent = "加入收藏";
+      renderJumps();
+    }
+
+    function metaTags(q) {
+      return [
+        `<span class="tag">${q.level}</span>`,
+        `<span class="tag">${escapeHtml(q.book || "真题")}</span>`,
+        `<span class="tag">${q.year}</span>`,
+        `<span class="tag">${q.category}</span>`,
+        `<span class="tag ${q.origin === "demo" ? "demo" : ""}">${q.origin === "demo" ? "样题" : "真题"}</span>`
+      ].join("");
+    }
+
+    function answerHtml(q, chosen) {
+      const correct = q.answerIndex + 1;
+      const status = chosen === undefined ? "未作答" : (chosen === q.answerIndex ? "回答正确" : "回答错误");
+      return `<h3>${status}</h3>
+        <p><strong>答案：${correct}. ${escapeHtml(q.choices[q.answerIndex])}</strong></p>
+        <p>${escapeHtml(q.explanation)}</p>`;
+    }
+
+    function renderJumps() {
+      $("questionJumps").innerHTML = state.practice.questions.map((q, i) => {
+        const answered = state.practice.answers[q.id] !== undefined ? "answered" : "";
+        return `<button class="jump ${answered}" data-jump="${i}">${i + 1}</button>`;
+      }).join("");
+      $("questionJumps").querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.practice.index = Number(btn.dataset.jump);
+          renderPractice();
+        });
+      });
+    }
+
+    function submitPractice() {
+      const p = state.practice;
+      if (!p) return;
+      const result = p.questions.map((q, i) => ({
+        id: q.id,
+        index: i,
+        chosen: p.answers[q.id],
+        correct: p.answers[q.id] === q.answerIndex
+      }));
+      store.sessions.unshift({
+        at: new Date().toISOString(),
+        scope: p.scope,
+        total: p.questions.length,
+        right: result.filter(r => r.correct).length,
+        result
+      });
+      result.filter(r => !r.correct).forEach(r => {
+        const existing = store.wrongs[r.id];
+        store.wrongs[r.id] = {
+          questionId: r.id,
+          categories: existing ? (existing.categories || ["默认"]) : ["默认"],
+          firstWrongAt: existing ? existing.firstWrongAt : new Date().toISOString(),
+          lastWrongAt: new Date().toISOString(),
+          lastChosen: r.chosen
+        };
+      });
+      saveStore();
+      route("summary");
+    }
+
+    function renderSummary() {
+      const p = state.practice;
+      if (!p) return route("home");
+      const right = p.questions.filter(q => p.answers[q.id] === q.answerIndex).length;
+      $("summaryScope").textContent = p.scope;
+      $("scoreLine").textContent = `${right} / ${p.questions.length} 正确`;
+      $("summaryGrid").innerHTML = p.questions.map((q, i) => {
+        const chosen = p.answers[q.id];
+        const cls = chosen === undefined ? "blank" : (chosen === q.answerIndex ? "right" : "wrong");
+        const label = chosen === undefined ? "未答" : (chosen === q.answerIndex ? "正确" : "错误");
+        return `<button class="summary-item ${cls}" data-review="${i}">
+          <strong>第 ${i + 1} 题</strong>
+          <span>${label}</span>
+          <small>${q.category}</small>
+        </button>`;
+      }).join("");
+      $("summaryGrid").querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => openReview(Number(btn.dataset.review), "summary"));
+      });
+    }
+
+    function openReview(index, from) {
+      state.practice.index = index;
+      state.reviewFrom = from || "summary";
+      route("review");
+      renderReview();
+    }
+
+    function renderReview() {
+      const q = currentQuestion();
+      const chosen = state.practice.answers[q.id];
+      $("reviewTag").textContent = `${q.level} ${q.category}`;
+      $("reviewTitle").textContent = `第 ${state.practice.index + 1} 题答案与解析`;
+      $("reviewContent").innerHTML = `
+        <div class="question-meta">${metaTags(q)}</div>
+        <div class="prompt">${escapeHtml(q.prompt)}</div>
+        <div class="choices">
+          ${q.choices.map((choice, i) => {
+            const classes = ["choice"];
+            if (i === q.answerIndex) classes.push("correct");
+            if (chosen === i && i !== q.answerIndex) classes.push("wrong");
+            return `<div class="${classes.join(" ")}"><span class="key">${i + 1}</span><span>${escapeHtml(choice)}</span></div>`;
+          }).join("")}
+        </div>
+        <div class="answer-box visible">${answerHtml(q, chosen)}</div>
+      `;
+      $("reviewFavorite").textContent = "加入收藏";
+    }
+
+    function toggleFavorite(q) {
+      openCategoryModal("favorite", [q.id], () => {
+        if (!store.favorites[q.id]) {
+          store.favorites[q.id] = { questionId: q.id, createdAt: new Date().toISOString(), categories: ["默认"] };
+        }
+        toast("已保存收藏分类");
+        if (state.route === "practice") renderPractice();
+        if (state.route === "review") renderReview();
+      });
+    }
+
+    function ensureNote(q) {
+      openCategoryModal("note", [q.id], () => {
+        if (!store.notes[q.id]) {
+          store.notes[q.id] = { questionId: q.id, createdAt: new Date().toISOString(), html: "", categories: ["默认"] };
+        }
+        route("notes");
+        setTimeout(() => {
+          const target = document.querySelector(`[data-note-id="${q.id}"] .rich-editor`);
+          if (target) target.focus();
+        }, 50);
+      });
+    }
+
+    function renderFavorites() {
+      renderCollectionTools("favorite");
+      const filter = $("favoriteCategoryFilter") ? $("favoriteCategoryFilter").value : "全部";
+      const items = Object.values(store.favorites).filter(item => filter === "全部" || (item.categories || ["默认"]).includes(filter));
+      if (!items.length) {
+        $("favoritesList").innerHTML = `<div class="panel"><p class="muted">还没有收藏。做题时点击“收藏本题”后会出现在这里。</p></div>`;
+        return;
+      }
+      $("favoritesList").innerHTML = items.map(item => {
+        const q = findQuestion(item.questionId);
+        if (!q) return "";
+        return `<article class="list-item" data-fav-id="${q.id}">
+          <div class="item-head">
+            <div>
+              <div class="question-meta">${metaTags(q)}${categoryTags(item.categories)}</div>
+              <h3>${escapeHtml(q.source || q.year)}</h3>
+            </div>
+            <div class="segmented">
+              <button data-adjust-favorite="${q.id}">分类</button>
+              <input type="checkbox" data-select-favorite="${q.id}" aria-label="选择收藏">
+            </div>
+          </div>
+          <div class="prompt">${escapeHtml(q.prompt)}</div>
+          <ol>${q.choices.map(c => `<li>${escapeHtml(c)}</li>`).join("")}</ol>
+          <div class="answer-box visible masked" title="点击显示答案解析">${answerHtml(q)}</div>
+          <div class="segmented">
+            <button data-note="${q.id}">记录笔记</button>
+            <button class="danger" data-remove-fav="${q.id}">取消收藏</button>
+          </div>
+        </article>`;
+      }).join("");
+      $("favoritesList").querySelectorAll(".masked").forEach(el => {
+        el.addEventListener("click", () => el.classList.remove("masked"));
+      });
+      $("favoritesList").querySelectorAll("[data-remove-fav]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          delete store.favorites[btn.dataset.removeFav];
+          saveStore();
+          renderFavorites();
+        });
+      });
+      $("favoritesList").querySelectorAll("[data-note]").forEach(btn => {
+        btn.addEventListener("click", () => ensureNote(findQuestion(btn.dataset.note)));
+      });
+      $("favoritesList").querySelectorAll("[data-adjust-favorite]").forEach(btn => {
+        btn.addEventListener("click", () => openCategoryModal("favorite", [btn.dataset.adjustFavorite], renderFavorites));
+      });
+    }
+
+    function renderNotes() {
+      renderCollectionTools("note");
+      const filter = $("noteCategoryFilter") ? $("noteCategoryFilter").value : "全部";
+      const noteIds = Object.keys(store.notes).filter(id => filter === "全部" || (store.notes[id].categories || ["默认"]).includes(filter));
+      if (!noteIds.length) {
+        $("notesList").innerHTML = `<div class="panel"><p class="muted">还没有笔记。练习或收藏页面点击“记录笔记”后会出现在这里。</p></div>`;
+        return;
+      }
+      $("notesList").innerHTML = noteIds.map(id => {
+        const q = findQuestion(id);
+        const note = store.notes[id];
+        if (!q) return "";
+        return `<article class="list-item" data-note-id="${q.id}">
+          <div class="item-head">
+            <div>
+              <div class="question-meta">${metaTags(q)}${categoryTags(note.categories)}</div>
+              <h3>${q.level} ${q.book || "真题"} ${q.group || q.year} ${q.category} 第 ${q.number} 题</h3>
+            </div>
+            <div class="segmented">
+              <button data-adjust-note="${q.id}">分类</button>
+              <input type="checkbox" data-select-note="${q.id}" aria-label="选择笔记">
+            </div>
+          </div>
+          <div class="prompt">${escapeHtml(q.prompt)}</div>
+          <div>
+            <label>笔记内容</label>
+            ${richEditor(`note-${q.id}`, note.html || "", "写下你的理解、错因和复习提示")}
+          </div>
+          <div class="segmented">
+            <button data-save-editor="note-${q.id}">保存笔记</button>
+            <button data-fav="${q.id}">加入收藏</button>
+            <button class="danger" data-remove-note="${q.id}">删除笔记</button>
+          </div>
+        </article>`;
+      }).join("");
+      wireRichEditors();
+      $("notesList").querySelectorAll("[data-remove-note]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          delete store.notes[btn.dataset.removeNote];
+          saveStore();
+          renderNotes();
+        });
+      });
+      $("notesList").querySelectorAll("[data-fav]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          toggleFavorite(findQuestion(btn.dataset.fav));
+        });
+      });
+      $("notesList").querySelectorAll("[data-adjust-note]").forEach(btn => {
+        btn.addEventListener("click", () => openCategoryModal("note", [btn.dataset.adjustNote], renderNotes));
+      });
+    }
+
+    function renderWrongs() {
+      renderCollectionTools("wrong");
+      const filter = $("wrongCategoryFilter") ? $("wrongCategoryFilter").value : "全部";
+      const entries = Object.values(store.wrongs).filter(item => filter === "全部" || (item.categories || ["默认"]).includes(filter));
+      if (!entries.length) {
+        $("wrongsList").innerHTML = `<div class="panel"><p class="muted">还没有错题。提交练习后，答错或未答的题会自动进入这里。</p></div>`;
+        return;
+      }
+      $("wrongsList").innerHTML = entries.map(item => {
+        const q = findQuestion(item.questionId);
+        if (!q) return "";
+        const last = item.lastChosen === undefined ? "未答" : `${item.lastChosen + 1}. ${escapeHtml(q.choices[item.lastChosen])}`;
+        return `<article class="list-item" data-wrong-id="${q.id}">
+          <div class="item-head">
+            <div>
+              <div class="question-meta">${metaTags(q)}${categoryTags(item.categories)}</div>
+              <h3>${q.level} ${q.book || "真题"} ${q.group || q.year} ${q.category} 第 ${q.number} 题</h3>
+              <div class="muted">最近错误：${new Date(item.lastWrongAt).toLocaleString()}</div>
+            </div>
+            <div class="segmented">
+              <button data-adjust-wrong="${q.id}">分类</button>
+              <input type="checkbox" data-select-wrong="${q.id}" aria-label="选择错题">
+            </div>
+          </div>
+          <div class="prompt">${escapeHtml(q.prompt)}</div>
+          <ol>${q.choices.map(c => `<li>${escapeHtml(c)}</li>`).join("")}</ol>
+          <div class="answer-box visible masked" title="点击显示答案解析">
+            <p><strong>上次答案：${last}</strong></p>
+            <p><strong>正确答案：${q.answerIndex + 1}. ${escapeHtml(q.choices[q.answerIndex])}</strong></p>
+            <p>${escapeHtml(q.explanation)}</p>
+          </div>
+          <div class="segmented">
+            <button data-wrong-fav="${q.id}">加入收藏</button>
+            <button data-wrong-note="${q.id}">记录笔记</button>
+            <button class="danger" data-remove-wrong="${q.id}">删除错题</button>
+          </div>
+        </article>`;
+      }).join("");
+      $("wrongsList").querySelectorAll("[data-adjust-wrong]").forEach(btn => {
+        btn.addEventListener("click", () => openCategoryModal("wrong", [btn.dataset.adjustWrong], renderWrongs));
+      });
+      $("wrongsList").querySelectorAll(".masked").forEach(el => {
+        el.addEventListener("click", () => el.classList.remove("masked"));
+      });
+      $("wrongsList").querySelectorAll("[data-remove-wrong]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          delete store.wrongs[btn.dataset.removeWrong];
+          saveStore();
+          renderWrongs();
+        });
+      });
+      $("wrongsList").querySelectorAll("[data-wrong-fav]").forEach(btn => {
+        btn.addEventListener("click", () => toggleFavorite(findQuestion(btn.dataset.wrongFav)));
+      });
+      $("wrongsList").querySelectorAll("[data-wrong-note]").forEach(btn => {
+        btn.addEventListener("click", () => ensureNote(findQuestion(btn.dataset.wrongNote)));
+      });
+    }
+
+    function categoryTags(categories) {
+      return (categories || ["默认"]).map(c => `<span class="tag warn">${escapeHtml(c)}</span>`).join("");
+    }
+
+    function categoriesFor(kind) {
+      if (kind === "favorite") return store.favoriteCategories;
+      if (kind === "note") return store.noteCategories;
+      return store.wrongCategories;
+    }
+
+    function itemsFor(kind) {
+      if (kind === "favorite") return store.favorites;
+      if (kind === "note") return store.notes;
+      return store.wrongs;
+    }
+
+    function renderCollectionTools(kind) {
+      const isFavorite = kind === "favorite";
+      const isNote = kind === "note";
+      const tools = $(isFavorite ? "favoritesTools" : (isNote ? "notesTools" : "wrongsTools"));
+      const categories = categoriesFor(kind);
+      const filterId = isFavorite ? "favoriteCategoryFilter" : (isNote ? "noteCategoryFilter" : "wrongCategoryFilter");
+      const rerender = () => isFavorite ? renderFavorites() : (isNote ? renderNotes() : renderWrongs());
+      tools.innerHTML = `
+        <label for="${filterId}">分类筛选</label>
+        <select id="${filterId}">
+          <option value="全部">全部</option>
+          ${categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("")}
+        </select>
+        <button data-select-all-${kind}>全选</button>
+        <button data-bulk-${kind}>调整所选分类</button>
+        <button data-new-${kind}>新建分类</button>
+      `;
+      $(filterId).addEventListener("change", rerender);
+      tools.querySelector(`[data-select-all-${kind}]`).addEventListener("click", () => {
+        document.querySelectorAll(`[data-select-${kind}]`).forEach(box => { box.checked = true; });
+      });
+      tools.querySelector(`[data-bulk-${kind}]`).addEventListener("click", () => {
+        const ids = [...document.querySelectorAll(`[data-select-${kind}]:checked`)].map(box => box.dataset[`select${capitalize(kind)}`]);
+        if (!ids.length) return toast("请先选择项目");
+        openCategoryModal(kind, ids, rerender);
+      });
+      tools.querySelector(`[data-new-${kind}]`).addEventListener("click", () => {
+        openCategoryModal(kind, [], rerender);
+      });
+    }
+
+    function capitalize(value) {
+      return value.charAt(0).toUpperCase() + value.slice(1);
+    }
+
+    function openCategoryModal(kind, questionIds, afterSave) {
+      const isFavorite = kind === "favorite";
+      const label = kind === "favorite" ? "收藏" : (kind === "note" ? "笔记" : "错题");
+      const categories = categoriesFor(kind);
+      const items = itemsFor(kind);
+      const first = questionIds[0] ? items[questionIds[0]] : null;
+      const selected = new Set(first ? (first.categories || ["默认"]) : ["默认"]);
+      state.categoryModal = { kind, questionIds, afterSave };
+      $("categoryModalTitle").textContent = `选择${label}分类`;
+      $("categoryModalHint").textContent = questionIds.length ? "可以单选或多选分类，也可以创建新分类。" : "输入新分类名称后保存。";
+      $("categoryChecks").innerHTML = categories.map(c => `<label class="check-row">
+        <input type="checkbox" value="${escapeHtml(c)}" ${selected.has(c) ? "checked" : ""}>
+        <span>${escapeHtml(c)}</span>
+      </label>`).join("");
+      $("newCategoryName").value = "";
+      $("categoryModal").classList.add("active");
+    }
+
+    function closeCategoryModal() {
+      $("categoryModal").classList.remove("active");
+      state.categoryModal = null;
+    }
+
+    function openInputModal({ title, hint, label, value = "", placeholder = "", onSave }) {
+      state.inputModal = { onSave };
+      $("inputModalTitle").textContent = title;
+      $("inputModalHint").textContent = hint || "";
+      $("inputModalLabel").textContent = label || "名称";
+      $("inputModalValue").value = value;
+      $("inputModalValue").placeholder = placeholder;
+      $("inputModal").classList.add("active");
+      setTimeout(() => $("inputModalValue").focus(), 30);
+    }
+
+    function closeInputModal() {
+      $("inputModal").classList.remove("active");
+      state.inputModal = null;
+    }
+
+    function saveInputModal() {
+      const cleaned = $("inputModalValue").value.trim();
+      if (!cleaned) return toast("请输入内容");
+      if (state.inputModal && typeof state.inputModal.onSave === "function") {
+        state.inputModal.onSave(cleaned);
+      }
+    }
+
+    function openConfirmModal({ title, hint, onConfirm }) {
+      state.confirmModal = { onConfirm };
+      $("confirmModalTitle").textContent = title;
+      $("confirmModalHint").textContent = hint || "";
+      $("confirmModal").classList.add("active");
+    }
+
+    function closeConfirmModal() {
+      $("confirmModal").classList.remove("active");
+      state.confirmModal = null;
+    }
+
+    function confirmDangerAction() {
+      if (state.confirmModal && typeof state.confirmModal.onConfirm === "function") {
+        state.confirmModal.onConfirm();
+      }
+    }
+
+    function saveCategoryChoice() {
+      const modal = state.categoryModal;
+      if (!modal) return;
+      const categories = categoriesFor(modal.kind);
+      const items = itemsFor(modal.kind);
+      const newName = $("newCategoryName").value.trim();
+      if (newName && !categories.includes(newName)) categories.push(newName);
+      const chosen = [...$("categoryChecks").querySelectorAll("input:checked")].map(input => input.value);
+      if (newName) chosen.push(newName);
+      const finalCategories = [...new Set(chosen.length ? chosen : ["默认"])];
+      modal.questionIds.forEach(id => {
+        if (modal.kind === "favorite" && !items[id]) {
+          items[id] = { questionId: id, createdAt: new Date().toISOString(), categories: finalCategories };
+        }
+        if (modal.kind === "note" && !items[id]) {
+          items[id] = { questionId: id, createdAt: new Date().toISOString(), html: "", categories: finalCategories };
+        }
+        if (modal.kind === "wrong" && !items[id]) {
+          items[id] = { questionId: id, createdAt: new Date().toISOString(), firstWrongAt: new Date().toISOString(), lastWrongAt: new Date().toISOString(), categories: finalCategories };
+        }
+        if (items[id]) items[id].categories = finalCategories;
+      });
+      saveStore();
+      closeCategoryModal();
+      toast("分类已保存");
+      if (typeof modal.afterSave === "function") modal.afterSave();
+    }
+
+    function richToolbar(id) {
+      const highlights = [
+        ["#fff1a8", "黄色高亮", "backColor"],
+        ["#cde8dc", "绿色高亮", "backColor"],
+        ["#cfe7ff", "蓝色高亮", "backColor"],
+        ["#ffd6cc", "粉色高亮", "backColor"]
+      ];
+      const textColors = [
+        ["#17201d", "黑色字体", "foreColor"],
+        ["#bd3f35", "红色字体", "foreColor"],
+        ["#207a4a", "绿色字体", "foreColor"],
+        ["#3f6f9f", "蓝色字体", "foreColor"],
+        ["#7b4ea3", "紫色字体", "foreColor"]
+      ];
+      return `<div class="rich-toolbar" data-toolbar="${id}">
+        <button data-cmd="bold" title="加粗"><strong>B</strong></button>
+        <button data-cmd="underline" title="画线"><u>U</u></button>
+        <button data-cmd="strikeThrough" title="删除线"><s>S</s></button>
+        <select data-cmd="fontSize" title="字号">
+          <option value="">字号</option>
+          <option value="2">小</option>
+          <option value="3">正文</option>
+          <option value="4">大</option>
+          <option value="5">特大</option>
+        </select>
+        <span class="tool-label">高光</span>
+        ${highlights.map(([color, title, cmd]) => `<button class="swatch" data-cmd="${cmd}" data-value="${color}" style="background:${color}" title="${title}"></button>`).join("")}
+        <span class="tool-label">字体</span>
+        ${textColors.map(([color, title, cmd]) => `<button class="swatch" data-cmd="${cmd}" data-value="${color}" style="background:${color}" title="${title}"></button>`).join("")}
+        <button data-cmd="removeFormat" title="取消高光、字体颜色、字号等格式">清除格式</button>
+      </div>`;
+    }
+
+    function richEditor(id, html, placeholder) {
+      return `${richToolbar(id)}
+      <div class="rich-editor" contenteditable="true" data-editor="${id}" data-placeholder="${placeholder}">${html}</div>`;
+    }
+
+    function wireRichEditors() {
+      document.querySelectorAll(".rich-toolbar button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const toolbar = btn.closest(".rich-toolbar");
+          const editor = document.querySelector(`[data-editor="${toolbar.dataset.toolbar}"]`);
+          editor.focus();
+          document.execCommand(btn.dataset.cmd, false, btn.dataset.value || null);
+          persistEditor(editor);
+        });
+      });
+      document.querySelectorAll(".rich-toolbar select").forEach(select => {
+        select.addEventListener("change", () => {
+          if (!select.value) return;
+          const toolbar = select.closest(".rich-toolbar");
+          const editor = document.querySelector(`[data-editor="${toolbar.dataset.toolbar}"]`);
+          editor.focus();
+          document.execCommand(select.dataset.cmd, false, select.value);
+          persistEditor(editor);
+          select.value = "";
+        });
+      });
+      document.querySelectorAll(".rich-editor").forEach(editor => {
+        editor.addEventListener("input", () => persistEditor(editor));
+        editor.addEventListener("blur", () => persistEditor(editor));
+      });
+      document.querySelectorAll("[data-save-editor]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const editor = document.querySelector(`[data-editor="${btn.dataset.saveEditor}"]`);
+          if (editor) persistEditor(editor);
+          toast("已保存");
+        });
+      });
+    }
+
+    function persistEditor(editor) {
+      const id = editor.dataset.editor;
+      if (id.startsWith("fav-")) {
+        const qid = id.slice(4);
+        if (store.favorites[qid]) store.favorites[qid].memo = editor.innerHTML;
+      }
+      if (id.startsWith("note-")) {
+        const qid = id.slice(5);
+        if (store.notes[qid]) store.notes[qid].html = editor.innerHTML;
+      }
+      saveStore();
+    }
+
+    function findQuestion(id) {
+      return store.questions.find(q => q.id === id);
+    }
+
+    function importData() {
+      const raw = $("importText").value.trim();
+      if (!raw) return toast("请先粘贴 JSON");
+      try {
+        const incoming = JSON.parse(raw);
+        if (!Array.isArray(incoming)) throw new Error("JSON 必须是数组");
+        incoming.forEach(validateQuestion);
+        const byId = new Map(store.questions.map(q => [q.id, q]));
+        incoming.forEach(q => {
+          const normalized = {
+            ...q,
+            level: q.level || state.selectedLevel,
+            book: q.book || state.selectedBook,
+            group: q.group || q.year || "默认",
+            origin: q.origin || "imported"
+          };
+          byId.set(normalized.id, normalized);
+          if (!workbookNames().includes(normalized.book)) {
+            store.workbooks.push({ name: normalized.book, category: defaultWorkbookCategory(normalized.book) });
+          }
+        });
+        store.questions = [...byId.values()];
+        store.workbooks = normalizeWorkbooks(store.workbooks);
+        store.workbookCategories = normalizeWorkbookCategories(store.workbookCategories, store.workbooks);
+        saveStore();
+        $("importText").value = "";
+        toast(`已导入 ${incoming.length} 道题`);
+        renderHome();
+      } catch (err) {
+        toast(err.message || "导入失败");
+      }
+    }
+
+    function exportBackup() {
+      if (!canUseManualBackup()) return toast("当前用户无权使用该功能");
+      const payload = {
+        app: "jlpt-question-bank",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: store
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `日语题库备份-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast("备份文件已生成");
+    }
+
+    function restoreBackup() {
+      if (!canUseManualBackup()) return toast("当前用户无权使用该功能");
+      const file = $("backupFile").files[0];
+      if (!file) return toast("请先选择备份文件");
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const data = parsed.data || parsed;
+          validateBackupData(data);
+          openConfirmModal({
+            title: "恢复备份",
+            hint: "恢复会覆盖当前浏览器中的题库、收藏、笔记、错题和练习记录。确定继续吗？",
+            onConfirm: () => {
+              store = normalizeBackupStore(data);
+              saveStore();
+              closeConfirmModal();
+              $("backupFile").value = "";
+              toast("备份已恢复");
+              route("home");
+            }
+          });
+        } catch (err) {
+          toast(err.message || "备份文件无法读取");
+        }
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    function canUseManualBackup() {
+      return isAdminUser();
+    }
+
+    function bytesToHex(buffer) {
+      return [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function randomSalt() {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      return bytesToHex(bytes);
+    }
+
+    async function hashPassword(password, salt) {
+      const data = new TextEncoder().encode(`${salt}:${password}`);
+      const hash = await crypto.subtle.digest("SHA-256", data);
+      return bytesToHex(hash);
+    }
+
+    function validateBackupData(data) {
+      if (!data || typeof data !== "object") throw new Error("备份格式不正确");
+      if (!Array.isArray(data.questions)) throw new Error("备份缺少题目数据");
+    }
+
+    function normalizeBackupStore(data) {
+      return {
+        questions: normalizeQuestions(Array.isArray(data.questions) ? data.questions : []),
+        workbooks: normalizeWorkbooks(data.workbooks),
+        workbookCategories: normalizeWorkbookCategories(data.workbookCategories, data.workbooks),
+        favoriteCategories: normalizeCategories(data.favoriteCategories),
+        noteCategories: normalizeCategories(data.noteCategories),
+        wrongCategories: normalizeCategories(data.wrongCategories),
+        favorites: data.favorites || {},
+        notes: data.notes || {},
+        wrongs: data.wrongs || {},
+        profile: data.profile || { username: "" },
+        sync: normalizeSyncSettings({ ...(store.sync || {}), ...(data.sync || {}) }),
+        sessions: Array.isArray(data.sessions) ? data.sessions : []
+      };
+    }
+
+    function syncConfig() {
+      const username = (store.profile.username || "").trim();
+      const url = (store.sync.supabaseUrl || "").trim().replace(/\/$/, "");
+      const key = (store.sync.supabaseKey || "").trim();
+      if (!username) throw new Error("请先确认用户名");
+      if (!url || !key) throw new Error("请先保存 Supabase URL 和 anon key");
+      if (!currentPassword) throw new Error("请先输入密码");
+      return { username, url, key };
+    }
+
+    async function fetchCloudRecord(username, url, key) {
+      const response = await fetch(`${url}/rest/v1/question_bank_sync?username=eq.${encodeURIComponent(username)}&select=username,password_hash,password_salt,data,updated_at`, {
+        headers: {
+          "apikey": key,
+          "Authorization": `Bearer ${key}`
+        }
+      });
+      if (!response.ok) throw new Error(await response.text());
+      const rows = await response.json();
+      return rows[0] || null;
+    }
+
+    async function assertCloudPassword(record) {
+      if (!record) return;
+      if (!record.password_hash || !record.password_salt) throw new Error("云端账号缺少密码信息，请重新上传一次创建密码记录");
+      const hash = await hashPassword(currentPassword, record.password_salt);
+      if (hash !== record.password_hash) throw new Error("用户名或密码不正确");
+    }
+
+    function cloudStoreCopy() {
+      const copy = JSON.parse(JSON.stringify(store));
+      if (copy.sync) copy.sync.supabaseKey = "";
+      return copy;
+    }
+
+    async function syncUpload() {
+      try {
+        saveSyncSettings();
+        const { username, url, key } = syncConfig();
+        $("syncStatus").textContent = "正在上传到云端...";
+        const existing = await fetchCloudRecord(username, url, key);
+        await assertCloudPassword(existing);
+        const salt = existing ? existing.password_salt : randomSalt();
+        const passwordHash = existing ? existing.password_hash : await hashPassword(currentPassword, salt);
+        const response = await fetch(`${url}/rest/v1/question_bank_sync?on_conflict=username`, {
+          method: "POST",
+          headers: {
+            "apikey": key,
+            "Authorization": `Bearer ${key}`,
+            "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates"
+          },
+          body: JSON.stringify([{ username, password_hash: passwordHash, password_salt: salt, data: cloudStoreCopy(), updated_at: new Date().toISOString() }])
+        });
+        if (!response.ok) throw new Error(await response.text());
+        store.sync.lastSyncedAt = new Date().toISOString();
+        saveStore({ skipAutoSync: true });
+        renderBackup();
+        toast("已上传到云端");
+      } catch (err) {
+        $("syncStatus").textContent = `同步失败：${err.message}`;
+      }
+    }
+
+    async function syncDownload() {
+      try {
+        saveSyncSettings();
+        const { username, url, key } = syncConfig();
+        $("syncStatus").textContent = "正在从云端下载...";
+        const record = await fetchCloudRecord(username, url, key);
+        if (!record) throw new Error("云端没有找到该用户名的数据");
+        await assertCloudPassword(record);
+        const currentSync = { ...store.sync };
+        store = normalizeBackupStore(record.data);
+        store.profile.username = username;
+        store.sync = { ...currentSync, lastSyncedAt: record.updated_at || new Date().toISOString() };
+        saveStore({ skipAutoSync: true });
+        renderBackup();
+        toast("已从云端下载");
+      } catch (err) {
+        $("syncStatus").textContent = `同步失败：${err.message}`;
+      }
+    }
+
+    async function autoDownloadOnLogin() {
+      try {
+        const { username, url, key } = syncConfig();
+        const record = await fetchCloudRecord(username, url, key);
+        if (!record) return;
+        await assertCloudPassword(record);
+        const currentSync = { ...store.sync };
+        store = normalizeBackupStore(record.data);
+        store.profile.username = username;
+        store.sync = { ...currentSync, lastSyncedAt: record.updated_at || new Date().toISOString() };
+        saveStore({ skipAutoSync: true });
+        renderHome();
+        toast("已自动同步云端数据");
+      } catch (err) {
+        if (store.sync.supabaseUrl && store.sync.supabaseKey) toast(err.message || "自动同步失败");
+      }
+    }
+
+    function scheduleAutoSync() {
+      if (!store.sync || !store.sync.autoSync || !store.sync.supabaseUrl || !store.sync.supabaseKey || !currentPassword || !hasUsername()) return;
+      window.clearTimeout(autoSyncTimer);
+      autoSyncTimer = window.setTimeout(() => {
+        syncUpload().catch(() => {});
+      }, 1800);
+    }
+
+    function validateQuestion(q) {
+      const required = ["id", "year", "category", "prompt", "choices", "answerIndex", "explanation"];
+      required.forEach(key => {
+        if (q[key] === undefined || q[key] === null) throw new Error(`缺少字段：${key}`);
+      });
+      if (!Array.isArray(q.choices) || q.choices.length < 2) throw new Error("choices 至少需要两个选项");
+      if (q.answerIndex < 0 || q.answerIndex >= q.choices.length) throw new Error("answerIndex 超出选项范围");
+      if (q.level && !["N5", "N4", "N3", "N2", "N1"].includes(q.level)) throw new Error("level 必须是 N5-N1");
+      if (!["文字", "語彙", "文法", "読解", "聴解"].includes(q.category)) throw new Error("category 不在允许范围内");
+    }
+
+    function exportEntries(kind) {
+      const source = itemsFor(kind);
+      return Object.values(source)
+        .map(item => ({ item, question: findQuestion(item.questionId) }))
+        .filter(row => row.question);
+    }
+
+    function openExportModal(kind) {
+      state.exportKind = kind;
+      const labels = { favorite: "我的收藏", note: "我的笔记", wrong: "错题集" };
+      $("exportModalTitle").textContent = `${labels[kind]}导出 PDF`;
+      $("exportModalHint").textContent = kind === "favorite"
+        ? "收藏本身不保存富文本标记；若题目有关联笔记，选择保留富文本标记后会一起导出。"
+        : "选择要导出的分类、题目和内容。勾选保留富文本标记后，会保留笔记中的高亮、颜色、删除线和字号。";
+      $("exportCategoryFilter").innerHTML = `<option value="全部">全部</option>${categoriesFor(kind).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("")}`;
+      $("exportAnswerMode").value = "questions";
+      $("exportLayoutMode").value = "print-compact";
+      $("exportKeepRich").checked = true;
+      $("exportModal").classList.add("active");
+      renderExportItemList();
+    }
+
+    function closeExportModal() {
+      $("exportModal").classList.remove("active");
+      state.exportKind = null;
+    }
+
+    function renderExportItemList() {
+      const kind = state.exportKind;
+      const category = $("exportCategoryFilter").value || "全部";
+      const rows = exportEntries(kind).filter(({ item }) => category === "全部" || (item.categories || ["默认"]).includes(category));
+      $("exportItemList").innerHTML = rows.length ? rows.map(({ item, question }) => `<label class="check-row">
+        <input type="checkbox" data-export-id="${question.id}" checked>
+        <span>${escapeHtml(question.level)} ${escapeHtml(question.book || "真题")} ${escapeHtml(question.group || question.year)} ${escapeHtml(question.category)} 第 ${escapeHtml(question.number || "")} 题</span>
+      </label>`).join("") : `<p class="muted">这个分类下暂无可导出内容。</p>`;
+    }
+
+    function confirmExport() {
+      const kind = state.exportKind;
+      if (!kind) return;
+      const ids = [...$("exportItemList").querySelectorAll("[data-export-id]:checked")].map(input => input.dataset.exportId);
+      if (!ids.length) return toast("请至少选择一道题");
+      const includeAnswers = $("exportAnswerMode").value === "answers";
+      const keepRich = $("exportKeepRich").checked;
+      const layout = $("exportLayoutMode").value;
+      const labels = { favorite: "我的收藏", note: "我的笔记", wrong: "错题集" };
+      const rows = ids.map(id => printRow(kind, id, includeAnswers, keepRich)).join("");
+      $("printRoot").className = `print-root ${layout}`;
+      $("printRoot").innerHTML = `<h1>${labels[kind]}${includeAnswers ? "（题目+答案解析）" : "（仅题目）"}</h1>${rows}`;
+      closeExportModal();
+      window.print();
+    }
+
+    function printRow(kind, questionId, includeAnswers, keepRich) {
+      const q = findQuestion(questionId);
+      if (!q) return "";
+      const note = store.notes[questionId];
+      const wrong = store.wrongs[questionId];
+      const noteBody = note && note.html ? (keepRich ? prepareRichForPrint(note.html) : stripHtml(note.html)) : "";
+      const lastWrong = wrong && wrong.lastChosen !== undefined ? `${wrong.lastChosen + 1}. ${escapeHtml(q.choices[wrong.lastChosen])}` : "未答";
+      return `<div class="print-item">
+        <div class="print-muted">${escapeHtml(q.level)}｜${escapeHtml(q.book || "真题")}｜${escapeHtml(q.group || q.year)}｜${escapeHtml(q.category)}｜${escapeHtml(q.source || "")}</div>
+        <h2>${escapeHtml(q.prompt)}</h2>
+        <ol>${q.choices.map(c => `<li>${escapeHtml(c)}</li>`).join("")}</ol>
+        ${includeAnswers ? `<div class="print-answer">
+          ${kind === "wrong" ? `<p><strong>上次答案：${lastWrong}</strong></p>` : ""}
+          <p><strong>正确答案：${q.answerIndex + 1}. ${escapeHtml(q.choices[q.answerIndex])}</strong></p>
+          <p>${escapeHtml(q.explanation)}</p>
+        </div>` : ""}
+        ${noteBody ? `<div class="print-note"><h3>关联笔记</h3><div class="rich-print">${noteBody}</div></div>` : ""}
+      </div>`;
+    }
+
+    function prepareRichForPrint(html) {
+      const div = document.createElement("div");
+      div.innerHTML = html || "";
+      div.querySelectorAll("[style]").forEach(node => {
+        const style = node.getAttribute("style") || "";
+        if (/background/i.test(style) || /color/i.test(style)) {
+          node.style.webkitPrintColorAdjust = "exact";
+          node.style.printColorAdjust = "exact";
+        }
+      });
+      return div.innerHTML;
+    }
+
+    function stripHtml(html) {
+      const div = document.createElement("div");
+      div.innerHTML = html || "";
+      return escapeHtml(div.textContent || "");
+    }
+
+    function escapeHtml(value) {
+      return String(value || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    document.querySelectorAll("[data-route]").forEach(btn => {
+      btn.addEventListener("click", () => route(btn.dataset.route));
+    });
+    $("backButton").addEventListener("click", goBack);
+    $("addWorkbook").addEventListener("click", addWorkbook);
+    $("saveCategoryChoice").addEventListener("click", saveCategoryChoice);
+    $("cancelCategoryChoice").addEventListener("click", closeCategoryModal);
+    $("confirmInputModal").addEventListener("click", saveInputModal);
+    $("cancelInputModal").addEventListener("click", closeInputModal);
+    $("inputModalValue").addEventListener("keydown", event => {
+      if (event.key === "Enter") saveInputModal();
+    });
+    $("confirmDangerAction").addEventListener("click", confirmDangerAction);
+    $("cancelConfirmAction").addEventListener("click", closeConfirmModal);
+    $("enterApp").addEventListener("click", enterApp);
+    $("gateUsername").addEventListener("keydown", event => {
+      if (event.key === "Enter") enterApp();
+    });
+    $("gatePassword").addEventListener("keydown", event => {
+      if (event.key === "Enter") enterApp();
+    });
+    $("saveSyncSettings").addEventListener("click", saveSyncSettings);
+    $("syncUpload").addEventListener("click", syncUpload);
+    $("syncDownload").addEventListener("click", syncDownload);
+    $("modeYear").addEventListener("click", () => { state.setupMode = "year"; renderSetup(); });
+    $("modeType").addEventListener("click", () => { state.setupMode = "type"; renderSetup(); });
+    $("yearSelect").addEventListener("change", () => { renderCategorySelect(); updateSetupCount(); });
+    $("categorySelect").addEventListener("change", updateSetupCount);
+    $("startPractice").addEventListener("click", () => startPractice());
+    $("prevQuestion").addEventListener("click", () => {
+      if (!state.practice) return;
+      state.practice.index = Math.max(0, state.practice.index - 1);
+      renderPractice();
+    });
+    $("nextQuestion").addEventListener("click", () => {
+      if (!state.practice) return;
+      state.practice.index = Math.min(state.practice.questions.length - 1, state.practice.index + 1);
+      renderPractice();
+    });
+    $("submitPractice").addEventListener("click", submitPractice);
+    $("favoriteQuestion").addEventListener("click", () => toggleFavorite(currentQuestion()));
+    $("openNoteForQuestion").addEventListener("click", () => ensureNote(currentQuestion()));
+    $("backToSummary").addEventListener("click", () => route("summary"));
+    $("reviewFavorite").addEventListener("click", () => toggleFavorite(currentQuestion()));
+    $("reviewNote").addEventListener("click", () => ensureNote(currentQuestion()));
+    $("retryWrong").addEventListener("click", () => {
+      const wrong = state.practice.questions.filter(q => state.practice.answers[q.id] !== q.answerIndex);
+      startPractice(wrong);
+    });
+    $("importData").addEventListener("click", importData);
+    $("exportBackup").addEventListener("click", exportBackup);
+    $("restoreBackup").addEventListener("click", restoreBackup);
+    $("exportFavorites").addEventListener("click", () => openExportModal("favorite"));
+    $("exportNotes").addEventListener("click", () => openExportModal("note"));
+    $("exportWrongs").addEventListener("click", () => openExportModal("wrong"));
+    $("exportCategoryFilter").addEventListener("change", renderExportItemList);
+    $("exportSelectAll").addEventListener("click", () => {
+      $("exportItemList").querySelectorAll("[data-export-id]").forEach(input => { input.checked = true; });
+    });
+    $("confirmExport").addEventListener("click", confirmExport);
+    $("cancelExport").addEventListener("click", closeExportModal);
+
+    renderHome();
+    showIdentityGate();
+  </script>
+</body>
+</html>
