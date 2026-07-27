@@ -221,6 +221,13 @@
     .field { display: grid; gap: 7px; }
     label { color: var(--muted); font-size: 13px; font-weight: 700; }
     .mode-tabs, .segmented { display: flex; flex-wrap: wrap; gap: 8px; }
+    .divider { height: 1px; background: var(--line); margin: 24px 0; }
+    .compact-toolbar { margin-bottom: 14px; }
+    .maintenance-grid { align-items: end; }
+    .maintenance-actions { margin-top: 12px; }
+    .check-inline { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); margin-top: 8px; }
+    .check-inline input { width: auto; }
+    .danger-tag { background: rgba(189,63,53,.12); color: var(--wrong); }
     .question-shell { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; align-items: start; }
     .question-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
     .prompt {
@@ -811,6 +818,37 @@
   }
 ]</pre>
             </div>
+          </div>
+          <div class="divider"></div>
+          <div class="toolbar compact-toolbar">
+            <div>
+              <span class="tag danger-tag">题库维护</span>
+              <h3>删除或同步已导入数据</h3>
+            </div>
+            <button id="maintenanceSyncNow">上传当前数据到云端</button>
+          </div>
+          <div class="grid-2 maintenance-grid">
+            <div class="field">
+              <label for="maintenanceLevel">级别</label>
+              <select id="maintenanceLevel"></select>
+            </div>
+            <div class="field">
+              <label for="maintenanceBook">练习册</label>
+              <select id="maintenanceBook"></select>
+            </div>
+            <div class="field">
+              <label for="maintenanceGroup">分组</label>
+              <select id="maintenanceGroup"></select>
+            </div>
+            <div class="field">
+              <label>当前范围</label>
+              <p class="muted" id="maintenanceStats"></p>
+            </div>
+          </div>
+          <label class="check-inline"><input type="checkbox" id="maintenanceSyncAfterDelete" checked> 删除后上传云端</label>
+          <div class="segmented maintenance-actions">
+            <button class="danger" id="deleteMaintenanceGroup">删除所选分组</button>
+            <button class="danger" id="clearMaintenanceBook">清空所选练习册</button>
           </div>
         </div>
       </section>
@@ -1507,9 +1545,7 @@
         onConfirm: () => {
           store.workbooks = store.workbooks.filter(book => book.name !== name);
           store.questions = store.questions.filter(q => q.book !== name);
-          Object.keys(store.favorites).forEach(id => { if (!findQuestion(id)) delete store.favorites[id]; });
-          Object.keys(store.notes).forEach(id => { if (!findQuestion(id)) delete store.notes[id]; });
-          Object.keys(store.wrongs).forEach(id => { if (!findQuestion(id)) delete store.wrongs[id]; });
+          cleanupQuestionReferences();
           if (state.selectedBook === name) state.selectedBook = "真题";
           saveStore();
           closeConfirmModal();
@@ -1538,6 +1574,81 @@
 
     function renderImport() {
       $("importHint").textContent = `当前导入目标：${state.selectedLevel} / ${state.selectedBook}。只要每题有 prompt 和 choices 就能导入；没有 book/level 会自动归入当前练习册和级别，没有 group 会归入“默认”，没有 category/year/answerIndex/explanation 会留空。`;
+      renderMaintenanceTools();
+    }
+
+    function renderMaintenanceTools() {
+      const levelSelect = $("maintenanceLevel");
+      const bookSelect = $("maintenanceBook");
+      const groupSelect = $("maintenanceGroup");
+      const levels = ["N5", "N4", "N3", "N2", "N1"];
+      levelSelect.innerHTML = levels.map(level => `<option value="${level}">${level}</option>`).join("");
+      levelSelect.value = levels.includes(levelSelect.value) ? levelSelect.value : state.selectedLevel;
+
+      const books = [...new Set([...workbookNames(), ...store.questions.map(q => q.book)].filter(Boolean))];
+      bookSelect.innerHTML = books.map(book => `<option value="${escapeHtml(book)}">${escapeHtml(book)}</option>`).join("");
+      if (books.includes(state.selectedBook) && !bookSelect.value) bookSelect.value = state.selectedBook;
+      if (!books.includes(bookSelect.value)) bookSelect.value = books[0] || "";
+
+      const groups = maintenanceGroups(levelSelect.value, bookSelect.value);
+      groupSelect.innerHTML = groups.map(group => `<option value="${escapeHtml(group)}">${escapeHtml(group)}</option>`).join("");
+      if (!groups.length) groupSelect.innerHTML = `<option value="">暂无分组</option>`;
+      updateMaintenanceStats();
+    }
+
+    function maintenanceGroups(level, book) {
+      return [...new Set(store.questions
+        .filter(q => q.level === level && q.book === book)
+        .map(q => q.group || q.year || "默认"))].sort((a, b) => a.localeCompare(b, "zh-Hans-CN", { numeric: true }));
+    }
+
+    function maintenanceSelection() {
+      return {
+        level: $("maintenanceLevel").value,
+        book: $("maintenanceBook").value,
+        group: $("maintenanceGroup").value
+      };
+    }
+
+    function maintenanceQuestions({ level, book, group }, includeGroup = true) {
+      return store.questions.filter(q => q.level === level && q.book === book && (!includeGroup || (q.group || q.year || "默认") === group));
+    }
+
+    function updateMaintenanceStats() {
+      const selection = maintenanceSelection();
+      const groupCount = maintenanceQuestions(selection, true).length;
+      const bookCount = maintenanceQuestions(selection, false).length;
+      $("maintenanceStats").textContent = `${selection.level} / ${selection.book || "未选择"} / ${selection.group || "未选择"}：${groupCount} 道；当前练习册共 ${bookCount} 道。`;
+    }
+
+    function deleteMaintenanceScope(includeGroup) {
+      const selection = maintenanceSelection();
+      const targets = maintenanceQuestions(selection, includeGroup);
+      if (!targets.length) return toast("当前范围没有可删除的题目");
+      const label = includeGroup ? `${selection.level} / ${selection.book} / ${selection.group}` : `${selection.level} / ${selection.book}`;
+      openConfirmModal({
+        title: includeGroup ? "删除所选分组" : "清空所选练习册",
+        hint: `确定删除“${label}”下的 ${targets.length} 道题吗？收藏、笔记、错题和相关练习记录也会一起清理。`,
+        onConfirm: async () => {
+          const ids = new Set(targets.map(q => q.id));
+          store.questions = store.questions.filter(q => !ids.has(q.id));
+          cleanupQuestionReferences();
+          saveStore({ skipAutoSync: true });
+          closeConfirmModal();
+          renderImport();
+          renderHome();
+          if ($("maintenanceSyncAfterDelete").checked) {
+            try {
+              await syncUpload();
+              toast(`已删除 ${targets.length} 道题，并已上传云端`);
+            } catch (err) {
+              toast(`已删除 ${targets.length} 道题，但上传云端失败：${err.message || "请检查同步设置"}`);
+            }
+          } else {
+            toast(`已删除 ${targets.length} 道题`);
+          }
+        }
+      });
     }
 
     function uniqueGroups(level) {
@@ -2194,6 +2305,16 @@
       return store.questions.find(q => q.id === id);
     }
 
+    function cleanupQuestionReferences() {
+      Object.keys(store.favorites).forEach(id => { if (!findQuestion(id)) delete store.favorites[id]; });
+      Object.keys(store.notes).forEach(id => { if (!findQuestion(id)) delete store.notes[id]; });
+      Object.keys(store.wrongs).forEach(id => { if (!findQuestion(id)) delete store.wrongs[id]; });
+      store.sessions = (store.sessions || []).map(session => ({
+        ...session,
+        questionIds: (session.questionIds || []).filter(id => findQuestion(id))
+      })).filter(session => session.questionIds.length);
+    }
+
     function importData() {
       const raw = $("importText").value.trim();
       if (!raw) return toast("请先粘贴 JSON，或选择 JSON 文件");
@@ -2644,6 +2765,12 @@
     });
     $("importData").addEventListener("click", importData);
     $("importFile").addEventListener("change", handleImportFileChange);
+    $("maintenanceLevel").addEventListener("change", renderMaintenanceTools);
+    $("maintenanceBook").addEventListener("change", renderMaintenanceTools);
+    $("maintenanceGroup").addEventListener("change", updateMaintenanceStats);
+    $("deleteMaintenanceGroup").addEventListener("click", () => deleteMaintenanceScope(true));
+    $("clearMaintenanceBook").addEventListener("click", () => deleteMaintenanceScope(false));
+    $("maintenanceSyncNow").addEventListener("click", syncUpload);
     $("exportBackup").addEventListener("click", exportBackup);
     $("restoreBackup").addEventListener("click", restoreBackup);
     $("exportFavorites").addEventListener("click", () => openExportModal("favorite"));
