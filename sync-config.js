@@ -1,4 +1,4 @@
 window.JLPT_SYNC_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseUrl: "https://zpxwpspudcoedblfvzbb.supabase.co",
+  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpweHdwc3B1ZGNvZWRibGZ2emJiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ3MzAxNzMsImV4cCI6MjEwMDMwNjE3M30.MdhpRiJKP83uPg1WrgEIlFE2zrNKqDV2KOE7o34bgg0"
 };
