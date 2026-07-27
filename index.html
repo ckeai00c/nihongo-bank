@@ -787,6 +787,7 @@
             <div class="field">
               <label for="importText">JSON 数据</label>
               <textarea id="importText"></textarea>
+              <input type="file" id="importFile" accept="application/json,.json">
               <button class="primary" id="importData">导入</button>
             </div>
             <div>
@@ -1137,7 +1138,8 @@
       const level = ["N5", "N4", "N3", "N2", "N1"].includes(q.level) ? q.level : (state && state.selectedLevel) || "N5";
       const book = cleanString(q.book) || (state && state.selectedBook) || "真题";
       const group = cleanString(q.group) || cleanString(q.year) || cleanString(q.section) || "默认";
-      const choices = Array.isArray(q.choices) ? q.choices.map(choice => String(choice ?? "").trim()).filter(Boolean) : [];
+      const rawChoices = normalizeRawChoices(q);
+      const choices = rawChoices.map(choice => String(choice ?? "").trim()).filter(Boolean);
       const rawAnswerIndex = q.answerIndex ?? q.answerindex ?? q.answer_index;
       const answerIndex = normalizeAnswer(rawAnswerIndex, q.answer, choices);
       return {
@@ -1162,6 +1164,13 @@
     function cleanString(value) {
       if (value === undefined || value === null) return "";
       return String(value).trim();
+    }
+
+    function normalizeRawChoices(q) {
+      if (Array.isArray(q.choices)) return q.choices;
+      if (Array.isArray(q.options)) return q.options;
+      const numbered = [q.choice1, q.choice2, q.choice3, q.choice4, q.choice5].filter(value => value !== undefined && value !== null && value !== "");
+      return numbered.length ? numbered : [];
     }
 
     function normalizeAnswerIndex(value, choiceCount) {
@@ -2187,15 +2196,24 @@
 
     function importData() {
       const raw = $("importText").value.trim();
-      if (!raw) return toast("请先粘贴 JSON");
+      if (!raw) return toast("请先粘贴 JSON，或选择 JSON 文件");
       try {
-        const parsed = JSON.parse(raw);
-        const incoming = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.questions) ? parsed.questions : null);
-        if (!incoming) throw new Error("JSON 必须是题目数组，或包含 questions 数组");
+        const parsed = parseImportJson(raw);
+        const incoming = extractQuestionArray(parsed);
         const normalizedQuestions = incoming.map((q, index) => normalizeQuestionRecord(q, index));
-        normalizedQuestions.forEach(validateQuestion);
+        const validQuestions = [];
+        const skipped = [];
+        normalizedQuestions.forEach((q, index) => {
+          try {
+            validateQuestion(q, index);
+            validQuestions.push(q);
+          } catch (err) {
+            skipped.push(err.message || `第 ${index + 1} 题无法导入`);
+          }
+        });
+        if (!validQuestions.length) throw new Error(skipped[0] || "没有可导入的题目");
         const byId = new Map(store.questions.map(q => [q.id, q]));
-        normalizedQuestions.forEach(q => {
+        validQuestions.forEach(q => {
           byId.set(q.id, q);
           if (!workbookNames().includes(q.book)) {
             store.workbooks.push({ name: q.book, category: defaultWorkbookCategory(q.book) });
@@ -2206,12 +2224,61 @@
         store.workbookCategories = normalizeWorkbookCategories(store.workbookCategories, store.workbooks);
         saveStore();
         $("importText").value = "";
-        const unanswered = normalizedQuestions.filter(q => !hasKnownAnswer(q)).length;
-        toast(`已导入 ${normalizedQuestions.length} 道题${unanswered ? `，其中 ${unanswered} 道暂无答案` : ""}`);
+        $("importFile").value = "";
+        const unanswered = validQuestions.filter(q => !hasKnownAnswer(q)).length;
+        const skippedText = skipped.length ? `，跳过 ${skipped.length} 道格式异常题：${skipped[0]}` : "";
+        toast(`已导入 ${validQuestions.length} 道题${unanswered ? `，其中 ${unanswered} 道暂无答案` : ""}${skippedText}`);
         renderHome();
       } catch (err) {
         toast(err.message || "导入失败");
       }
+    }
+
+    function parseImportJson(raw) {
+      const trimmed = raw.trim().replace(/^\uFEFF/, "");
+      try {
+        return JSON.parse(trimmed);
+      } catch (firstError) {
+        const candidates = jsonCandidates(trimmed);
+        for (const candidate of candidates) {
+          try {
+            return JSON.parse(candidate);
+          } catch (_) {}
+        }
+        throw new Error("没有识别到完整 JSON。请直接选择 .json 文件，或只粘贴从 [ 到 ] 的内容。原始错误：" + firstError.message);
+      }
+    }
+
+    function jsonCandidates(text) {
+      const starts = [text.indexOf("["), text.indexOf("{")].filter(i => i >= 0).sort((a, b) => a - b);
+      const ends = [text.lastIndexOf("]"), text.lastIndexOf("}")].filter(i => i >= 0).sort((a, b) => b - a);
+      const candidates = [];
+      starts.forEach(start => {
+        ends.forEach(end => {
+          if (end > start) candidates.push(text.slice(start, end + 1));
+        });
+      });
+      return [...new Set(candidates)];
+    }
+
+    function extractQuestionArray(parsed) {
+      if (Array.isArray(parsed)) return parsed;
+      if (parsed && Array.isArray(parsed.questions)) return parsed.questions;
+      if (parsed && parsed.data && Array.isArray(parsed.data.questions)) return parsed.data.questions;
+      if (parsed && parsed.prompt && parsed.choices) return [parsed];
+      throw new Error("JSON 必须是题目数组，或包含 questions 数组");
+    }
+
+    function handleImportFileChange(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        $("importText").value = String(reader.result || "");
+        toast(`已读取文件：${file.name}`);
+      };
+      reader.onerror = () => toast("读取文件失败");
+      reader.readAsText(file, "utf-8");
     }
 
     function exportBackup() {
@@ -2416,12 +2483,13 @@
       }, 1800);
     }
 
-    function validateQuestion(q) {
-      if (!q || typeof q !== "object") throw new Error("题目必须是对象");
-      if (!q.prompt) throw new Error("缺少字段：prompt");
-      if (!Array.isArray(q.choices) || q.choices.length < 2) throw new Error("choices 至少需要两个选项");
-      if (q.answerIndex !== null && !hasKnownAnswer(q)) throw new Error("answerIndex 超出选项范围");
-      if (q.level && !["N5", "N4", "N3", "N2", "N1"].includes(q.level)) throw new Error("level 必须是 N5-N1");
+    function validateQuestion(q, index = 0) {
+      const prefix = `第 ${index + 1} 题：`;
+      if (!q || typeof q !== "object") throw new Error(prefix + "题目必须是对象");
+      if (!q.prompt) throw new Error(prefix + "缺少字段 prompt");
+      if (!Array.isArray(q.choices) || q.choices.length < 2) throw new Error(prefix + "choices 至少需要两个选项");
+      if (q.answerIndex !== null && !hasKnownAnswer(q)) throw new Error(prefix + "answerIndex 超出选项范围");
+      if (q.level && !["N5", "N4", "N3", "N2", "N1"].includes(q.level)) throw new Error(prefix + "level 必须是 N5-N1");
     }
 
     function exportEntries(kind) {
@@ -2575,6 +2643,7 @@
       startPractice(wrong);
     });
     $("importData").addEventListener("click", importData);
+    $("importFile").addEventListener("change", handleImportFileChange);
     $("exportBackup").addEventListener("click", exportBackup);
     $("restoreBackup").addEventListener("click", restoreBackup);
     $("exportFavorites").addEventListener("click", () => openExportModal("favorite"));
