@@ -37,13 +37,45 @@ GitHub Pages 默认网址通常是：
 在 Supabase SQL Editor 里执行：
 
 ```sql
-create table if not exists question_bank_sync (
+create table if not exists public.question_bank_sync (
   username text primary key,
   password_hash text not null,
   password_salt text not null,
   data jsonb not null,
   updated_at timestamptz not null default now()
 );
+
+alter table public.question_bank_sync enable row level security;
+
+drop policy if exists "allow anon read sync data" on public.question_bank_sync;
+drop policy if exists "allow anon insert sync data" on public.question_bank_sync;
+drop policy if exists "allow anon update sync data" on public.question_bank_sync;
+drop policy if exists "allow anon delete sync data" on public.question_bank_sync;
+
+create policy "allow anon read sync data"
+on public.question_bank_sync
+for select
+to anon
+using (true);
+
+create policy "allow anon insert sync data"
+on public.question_bank_sync
+for insert
+to anon
+with check (true);
+
+create policy "allow anon update sync data"
+on public.question_bank_sync
+for update
+to anon
+using (true)
+with check (true);
+
+create policy "allow anon delete sync data"
+on public.question_bank_sync
+for delete
+to anon
+using (true);
 ```
 
-当前轻量同步是静态网页前端方案。它不消耗 token，但 anon key 会暴露在前端。建议仅用于个人题库；更正式的账号系统需要后端服务和更严格的权限规则。
+当前轻量同步是静态网页前端方案，按网页入口里的用户名保存一份云端数据。它不消耗 token，但 anon key 会暴露在前端。建议仅用于个人题库；更正式的账号系统需要后端服务和更严格的权限规则。

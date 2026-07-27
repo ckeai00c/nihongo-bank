@@ -782,7 +782,7 @@
           </div>
         </div>
         <div class="panel">
-          <p id="importHint">把 OCR 整理后的题目 JSON 粘贴到这里即可加入本地题库。正式数据会覆盖同 ID 的样题，不会清空收藏和笔记。</p>
+          <p id="importHint">把 OCR 整理后的题目 JSON 粘贴到这里即可加入本地题库。导入会尽量自动补齐字段：没有 level/book 会用当前选择，没有 group 会归入“默认”，没有 category/year/answerIndex/explanation 也可以导入。</p>
           <div class="grid-2">
             <div class="field">
               <label for="importText">JSON 数据</label>
@@ -793,19 +793,20 @@
               <h3>格式示例</h3>
               <pre class="import-help">[
   {
-    "id": "n4-2021-07-moji-001",
-    "level": "N4",
-    "book": "红宝书",
-    "year": "2021-07",
+    "prompt": "题干文本",
+    "choices": ["选项1", "选项2", "选项3", "选项4"]
+  },
+  {
+    "id": "n2-red-blue-0001",
+    "level": "N2",
+    "book": "红蓝宝书",
+    "group": "Unit 1",
     "category": "文字",
-    "section": "問題1",
     "number": 1,
     "prompt": "题干文本",
     "choices": ["选项1", "选项2", "选项3", "选项4"],
     "answerIndex": 0,
-    "explanation": "解析文本",
-    "source": "2021年7月N4真题（含答案）.pdf",
-    "origin": "official"
+    "explanation": "解析文本"
   }
 ]</pre>
             </div>
@@ -1129,7 +1130,67 @@
     }
 
     function normalizeQuestions(questions) {
-      return questions.map(q => ({ ...q, book: q.book || "真题", group: q.group || q.year || "默认" }));
+      return questions.map((q, index) => normalizeQuestionRecord(q, index));
+    }
+
+    function normalizeQuestionRecord(q, index = 0) {
+      const level = ["N5", "N4", "N3", "N2", "N1"].includes(q.level) ? q.level : (state && state.selectedLevel) || "N5";
+      const book = cleanString(q.book) || (state && state.selectedBook) || "真题";
+      const group = cleanString(q.group) || cleanString(q.year) || cleanString(q.section) || "默认";
+      const choices = Array.isArray(q.choices) ? q.choices.map(choice => String(choice ?? "").trim()).filter(Boolean) : [];
+      const rawAnswerIndex = q.answerIndex ?? q.answerindex ?? q.answer_index;
+      const answerIndex = normalizeAnswer(rawAnswerIndex, q.answer, choices);
+      return {
+        ...q,
+        id: cleanString(q.id) || generatedQuestionId(q, index, level, book, group),
+        level,
+        book,
+        year: cleanString(q.year),
+        group,
+        category: cleanString(q.category),
+        section: cleanString(q.section),
+        number: q.number === undefined || q.number === null || q.number === "" ? index + 1 : q.number,
+        prompt: cleanString(q.prompt),
+        choices,
+        answerIndex,
+        explanation: cleanString(q.explanation),
+        source: cleanString(q.source),
+        origin: cleanString(q.origin) || "imported"
+      };
+    }
+
+    function cleanString(value) {
+      if (value === undefined || value === null) return "";
+      return String(value).trim();
+    }
+
+    function normalizeAnswerIndex(value, choiceCount) {
+      if (value === undefined || value === null || value === "") return null;
+      const numeric = Number(value);
+      if (!Number.isInteger(numeric) || numeric < 0 || numeric >= choiceCount) return null;
+      return numeric;
+    }
+
+    function normalizeAnswer(indexValue, answerValue, choices) {
+      const byIndex = normalizeAnswerIndex(indexValue, choices.length);
+      if (byIndex !== null) return byIndex;
+      if (answerValue === undefined || answerValue === null || answerValue === "") return null;
+      const text = cleanString(answerValue);
+      const numeric = Number(text);
+      if (Number.isInteger(numeric) && numeric >= 1 && numeric <= choices.length) return numeric - 1;
+      const byChoiceText = choices.findIndex(choice => choice === text);
+      return byChoiceText >= 0 ? byChoiceText : null;
+    }
+
+    function generatedQuestionId(q, index, level, book, group) {
+      const raw = `${level}|${book}|${group}|${cleanString(q.category)}|${cleanString(q.number) || index + 1}|${cleanString(q.prompt)}`;
+      let hash = 0;
+      for (let i = 0; i < raw.length; i++) hash = ((hash << 5) - hash + raw.charCodeAt(i)) | 0;
+      return `import-${Math.abs(hash).toString(36)}-${index + 1}`;
+    }
+
+    function hasKnownAnswer(q) {
+      return Number.isInteger(q.answerIndex) && Array.isArray(q.choices) && q.answerIndex >= 0 && q.answerIndex < q.choices.length;
     }
 
     function normalizeWorkbooks(workbooks) {
@@ -1277,7 +1338,7 @@
     }
 
     function isAdminUser() {
-      return (store.profile.username || "").trim() === "emily";
+      return (store.profile.username || "").trim().toLowerCase() === "emily";
     }
 
     function showIdentityGate() {
@@ -1467,7 +1528,7 @@
     }
 
     function renderImport() {
-      $("importHint").textContent = `当前导入目标：${state.selectedLevel} / ${state.selectedBook}。JSON 中如果没有 book 字段，会自动归入这个练习册；如果没有 level 字段，会自动归入当前级别。`;
+      $("importHint").textContent = `当前导入目标：${state.selectedLevel} / ${state.selectedBook}。只要每题有 prompt 和 choices 就能导入；没有 book/level 会自动归入当前练习册和级别，没有 group 会归入“默认”，没有 category/year/answerIndex/explanation 会留空。`;
     }
 
     function uniqueGroups(level) {
@@ -1566,8 +1627,8 @@
         const classes = ["choice"];
         if (chosen === i) classes.push("selected");
         if (state.practice.feedback === "instant" && chosen !== undefined) {
-          if (i === q.answerIndex) classes.push("correct");
-          if (chosen === i && i !== q.answerIndex) classes.push("wrong");
+          if (hasKnownAnswer(q) && i === q.answerIndex) classes.push("correct");
+          if (hasKnownAnswer(q) && chosen === i && i !== q.answerIndex) classes.push("wrong");
         }
         return `<button class="${classes.join(" ")}" data-choice="${i}">
           <span class="key">${i + 1}</span>
@@ -1588,21 +1649,27 @@
     }
 
     function metaTags(q) {
-      return [
-        `<span class="tag">${q.level}</span>`,
-        `<span class="tag">${escapeHtml(q.book || "真题")}</span>`,
-        `<span class="tag">${q.year}</span>`,
-        `<span class="tag">${q.category}</span>`,
-        `<span class="tag ${q.origin === "demo" ? "demo" : ""}">${q.origin === "demo" ? "样题" : "真题"}</span>`
-      ].join("");
+      const tags = [
+        q.level,
+        q.book || "真题",
+        q.group || q.year || "默认",
+        q.category,
+        q.origin === "demo" ? "样题" : (q.origin === "official" ? "真题" : q.origin)
+      ].filter(Boolean);
+      return tags.map(tag => `<span class="tag ${tag === "样题" ? "demo" : ""}">${escapeHtml(tag)}</span>`).join("");
     }
 
     function answerHtml(q, chosen) {
+      if (!hasKnownAnswer(q)) {
+        return `<h3>暂无标准答案</h3>
+          <p class="muted">这道题导入时没有 answerIndex，系统不会参与判分。你可以之后补充答案后重新导入同 ID 题目。</p>
+          <p>${escapeHtml(q.explanation || "")}</p>`;
+      }
       const correct = q.answerIndex + 1;
       const status = chosen === undefined ? "未作答" : (chosen === q.answerIndex ? "回答正确" : "回答错误");
       return `<h3>${status}</h3>
         <p><strong>答案：${correct}. ${escapeHtml(q.choices[q.answerIndex])}</strong></p>
-        <p>${escapeHtml(q.explanation)}</p>`;
+        <p>${escapeHtml(q.explanation || "")}</p>`;
     }
 
     function renderJumps() {
@@ -1625,7 +1692,7 @@
         id: q.id,
         index: i,
         chosen: p.answers[q.id],
-        correct: p.answers[q.id] === q.answerIndex
+        correct: hasKnownAnswer(q) ? p.answers[q.id] === q.answerIndex : null
       }));
       store.sessions.unshift({
         at: new Date().toISOString(),
@@ -1634,7 +1701,7 @@
         right: result.filter(r => r.correct).length,
         result
       });
-      result.filter(r => !r.correct).forEach(r => {
+      result.filter(r => r.correct === false).forEach(r => {
         const existing = store.wrongs[r.id];
         store.wrongs[r.id] = {
           questionId: r.id,
@@ -1651,17 +1718,19 @@
     function renderSummary() {
       const p = state.practice;
       if (!p) return route("home");
-      const right = p.questions.filter(q => p.answers[q.id] === q.answerIndex).length;
+      const known = p.questions.filter(hasKnownAnswer);
+      const right = known.filter(q => p.answers[q.id] === q.answerIndex).length;
+      const unknown = p.questions.length - known.length;
       $("summaryScope").textContent = p.scope;
-      $("scoreLine").textContent = `${right} / ${p.questions.length} 正确`;
+      $("scoreLine").textContent = `${right} / ${known.length} 正确${unknown ? `（${unknown} 题暂无答案，未判分）` : ""}`;
       $("summaryGrid").innerHTML = p.questions.map((q, i) => {
         const chosen = p.answers[q.id];
-        const cls = chosen === undefined ? "blank" : (chosen === q.answerIndex ? "right" : "wrong");
-        const label = chosen === undefined ? "未答" : (chosen === q.answerIndex ? "正确" : "错误");
+        const cls = !hasKnownAnswer(q) ? "blank" : (chosen === undefined ? "blank" : (chosen === q.answerIndex ? "right" : "wrong"));
+        const label = !hasKnownAnswer(q) ? "未判分" : (chosen === undefined ? "未答" : (chosen === q.answerIndex ? "正确" : "错误"));
         return `<button class="summary-item ${cls}" data-review="${i}">
           <strong>第 ${i + 1} 题</strong>
           <span>${label}</span>
-          <small>${q.category}</small>
+          <small>${escapeHtml(q.category || "未分类")}</small>
         </button>`;
       }).join("");
       $("summaryGrid").querySelectorAll("button").forEach(btn => {
@@ -1679,7 +1748,7 @@
     function renderReview() {
       const q = currentQuestion();
       const chosen = state.practice.answers[q.id];
-      $("reviewTag").textContent = `${q.level} ${q.category}`;
+      $("reviewTag").textContent = `${q.level} ${q.category || "未分类"}`;
       $("reviewTitle").textContent = `第 ${state.practice.index + 1} 题答案与解析`;
       $("reviewContent").innerHTML = `
         <div class="question-meta">${metaTags(q)}</div>
@@ -1687,8 +1756,8 @@
         <div class="choices">
           ${q.choices.map((choice, i) => {
             const classes = ["choice"];
-            if (i === q.answerIndex) classes.push("correct");
-            if (chosen === i && i !== q.answerIndex) classes.push("wrong");
+            if (hasKnownAnswer(q) && i === q.answerIndex) classes.push("correct");
+            if (hasKnownAnswer(q) && chosen === i && i !== q.answerIndex) classes.push("wrong");
             return `<div class="${classes.join(" ")}"><span class="key">${i + 1}</span><span>${escapeHtml(choice)}</span></div>`;
           }).join("")}
         </div>
@@ -1736,7 +1805,7 @@
           <div class="item-head">
             <div>
               <div class="question-meta">${metaTags(q)}${categoryTags(item.categories)}</div>
-              <h3>${escapeHtml(q.source || q.year)}</h3>
+              <h3>${escapeHtml(q.source || q.group || q.year || q.id)}</h3>
             </div>
             <div class="segmented">
               <button data-adjust-favorite="${q.id}">分类</button>
@@ -1786,7 +1855,7 @@
           <div class="item-head">
             <div>
               <div class="question-meta">${metaTags(q)}${categoryTags(note.categories)}</div>
-              <h3>${q.level} ${q.book || "真题"} ${q.group || q.year} ${q.category} 第 ${q.number} 题</h3>
+              <h3>${q.level} ${q.book || "真题"} ${q.group || q.year || "默认"} ${q.category || "未分类"} 第 ${q.number || ""} 题</h3>
             </div>
             <div class="segmented">
               <button data-adjust-note="${q.id}">分类</button>
@@ -1835,11 +1904,12 @@
         const q = findQuestion(item.questionId);
         if (!q) return "";
         const last = item.lastChosen === undefined ? "未答" : `${item.lastChosen + 1}. ${escapeHtml(q.choices[item.lastChosen])}`;
+        const correctLine = hasKnownAnswer(q) ? `正确答案：${q.answerIndex + 1}. ${escapeHtml(q.choices[q.answerIndex])}` : "暂无标准答案";
         return `<article class="list-item" data-wrong-id="${q.id}">
           <div class="item-head">
             <div>
               <div class="question-meta">${metaTags(q)}${categoryTags(item.categories)}</div>
-              <h3>${q.level} ${q.book || "真题"} ${q.group || q.year} ${q.category} 第 ${q.number} 题</h3>
+              <h3>${q.level} ${q.book || "真题"} ${q.group || q.year || "默认"} ${q.category || "未分类"} 第 ${q.number || ""} 题</h3>
               <div class="muted">最近错误：${new Date(item.lastWrongAt).toLocaleString()}</div>
             </div>
             <div class="segmented">
@@ -1851,7 +1921,7 @@
           <ol>${q.choices.map(c => `<li>${escapeHtml(c)}</li>`).join("")}</ol>
           <div class="answer-box visible masked" title="点击显示答案解析">
             <p><strong>上次答案：${last}</strong></p>
-            <p><strong>正确答案：${q.answerIndex + 1}. ${escapeHtml(q.choices[q.answerIndex])}</strong></p>
+            <p><strong>${correctLine}</strong></p>
             <p>${escapeHtml(q.explanation)}</p>
           </div>
           <div class="segmented">
@@ -2119,21 +2189,16 @@
       const raw = $("importText").value.trim();
       if (!raw) return toast("请先粘贴 JSON");
       try {
-        const incoming = JSON.parse(raw);
-        if (!Array.isArray(incoming)) throw new Error("JSON 必须是数组");
-        incoming.forEach(validateQuestion);
+        const parsed = JSON.parse(raw);
+        const incoming = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.questions) ? parsed.questions : null);
+        if (!incoming) throw new Error("JSON 必须是题目数组，或包含 questions 数组");
+        const normalizedQuestions = incoming.map((q, index) => normalizeQuestionRecord(q, index));
+        normalizedQuestions.forEach(validateQuestion);
         const byId = new Map(store.questions.map(q => [q.id, q]));
-        incoming.forEach(q => {
-          const normalized = {
-            ...q,
-            level: q.level || state.selectedLevel,
-            book: q.book || state.selectedBook,
-            group: q.group || q.year || "默认",
-            origin: q.origin || "imported"
-          };
-          byId.set(normalized.id, normalized);
-          if (!workbookNames().includes(normalized.book)) {
-            store.workbooks.push({ name: normalized.book, category: defaultWorkbookCategory(normalized.book) });
+        normalizedQuestions.forEach(q => {
+          byId.set(q.id, q);
+          if (!workbookNames().includes(q.book)) {
+            store.workbooks.push({ name: q.book, category: defaultWorkbookCategory(q.book) });
           }
         });
         store.questions = [...byId.values()];
@@ -2141,7 +2206,8 @@
         store.workbookCategories = normalizeWorkbookCategories(store.workbookCategories, store.workbooks);
         saveStore();
         $("importText").value = "";
-        toast(`已导入 ${incoming.length} 道题`);
+        const unanswered = normalizedQuestions.filter(q => !hasKnownAnswer(q)).length;
+        toast(`已导入 ${normalizedQuestions.length} 道题${unanswered ? `，其中 ${unanswered} 道暂无答案` : ""}`);
         renderHome();
       } catch (err) {
         toast(err.message || "导入失败");
@@ -2351,14 +2417,11 @@
     }
 
     function validateQuestion(q) {
-      const required = ["id", "year", "category", "prompt", "choices", "answerIndex", "explanation"];
-      required.forEach(key => {
-        if (q[key] === undefined || q[key] === null) throw new Error(`缺少字段：${key}`);
-      });
+      if (!q || typeof q !== "object") throw new Error("题目必须是对象");
+      if (!q.prompt) throw new Error("缺少字段：prompt");
       if (!Array.isArray(q.choices) || q.choices.length < 2) throw new Error("choices 至少需要两个选项");
-      if (q.answerIndex < 0 || q.answerIndex >= q.choices.length) throw new Error("answerIndex 超出选项范围");
+      if (q.answerIndex !== null && !hasKnownAnswer(q)) throw new Error("answerIndex 超出选项范围");
       if (q.level && !["N5", "N4", "N3", "N2", "N1"].includes(q.level)) throw new Error("level 必须是 N5-N1");
-      if (!["文字", "語彙", "文法", "読解", "聴解"].includes(q.category)) throw new Error("category 不在允许范围内");
     }
 
     function exportEntries(kind) {
@@ -2427,7 +2490,7 @@
         <ol>${q.choices.map(c => `<li>${escapeHtml(c)}</li>`).join("")}</ol>
         ${includeAnswers ? `<div class="print-answer">
           ${kind === "wrong" ? `<p><strong>上次答案：${lastWrong}</strong></p>` : ""}
-          <p><strong>正确答案：${q.answerIndex + 1}. ${escapeHtml(q.choices[q.answerIndex])}</strong></p>
+          <p><strong>${hasKnownAnswer(q) ? `正确答案：${q.answerIndex + 1}. ${escapeHtml(q.choices[q.answerIndex])}` : "暂无标准答案"}</strong></p>
           <p>${escapeHtml(q.explanation)}</p>
         </div>` : ""}
         ${noteBody ? `<div class="print-note"><h3>关联笔记</h3><div class="rich-print">${noteBody}</div></div>` : ""}
@@ -2508,7 +2571,7 @@
     $("reviewFavorite").addEventListener("click", () => toggleFavorite(currentQuestion()));
     $("reviewNote").addEventListener("click", () => ensureNote(currentQuestion()));
     $("retryWrong").addEventListener("click", () => {
-      const wrong = state.practice.questions.filter(q => state.practice.answers[q.id] !== q.answerIndex);
+      const wrong = state.practice.questions.filter(q => hasKnownAnswer(q) && state.practice.answers[q.id] !== q.answerIndex);
       startPractice(wrong);
     });
     $("importData").addEventListener("click", importData);

@@ -35,13 +35,45 @@
 在 Supabase SQL Editor 中执行：
 
 ```sql
-create table if not exists question_bank_sync (
+create table if not exists public.question_bank_sync (
   username text primary key,
   password_hash text not null,
   password_salt text not null,
   data jsonb not null,
   updated_at timestamptz not null default now()
 );
+
+alter table public.question_bank_sync enable row level security;
+
+drop policy if exists "allow anon read sync data" on public.question_bank_sync;
+drop policy if exists "allow anon insert sync data" on public.question_bank_sync;
+drop policy if exists "allow anon update sync data" on public.question_bank_sync;
+drop policy if exists "allow anon delete sync data" on public.question_bank_sync;
+
+create policy "allow anon read sync data"
+on public.question_bank_sync
+for select
+to anon
+using (true);
+
+create policy "allow anon insert sync data"
+on public.question_bank_sync
+for insert
+to anon
+with check (true);
+
+create policy "allow anon update sync data"
+on public.question_bank_sync
+for update
+to anon
+using (true)
+with check (true);
+
+create policy "allow anon delete sync data"
+on public.question_bank_sync
+for delete
+to anon
+using (true);
 ```
 
 说明：
@@ -79,7 +111,9 @@ create table if not exists question_bank_sync (
 
 `group` 是通用分组字段。真题可以写年份；教材类练习册可以写章节、单元、模块或练习编号。
 
-`category` 当前支持：`文字`、`語彙`、`文法`、`読解`、`聴解`。
+导入时只有 `prompt` 和 `choices` 是必须的。`level`、`book`、`group` 会按当前页面选择自动补齐；`year`、`category`、`section`、`answerIndex`、`explanation` 可以留空。没有 `answerIndex` 的题会显示为“暂无标准答案”，不参与判分，也不会自动进入错题集。答案字段兼容 `answerIndex`、`answerindex`、`answer_index`；也可以写 `answer: 1` 表示第 1 个选项。
+
+`category` 建议使用：`文字`、`語彙`、`文法`、`読解`、`聴解`。留空时不会出现在题型专项筛选里，但仍可按整组练习。
 
 ## PDF 导出
 
