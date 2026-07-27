@@ -1581,18 +1581,31 @@
       const levelSelect = $("maintenanceLevel");
       const bookSelect = $("maintenanceBook");
       const groupSelect = $("maintenanceGroup");
+      const previousLevel = levelSelect.value || state.selectedLevel;
+      const previousBook = bookSelect.value || state.selectedBook;
+      const previousGroup = groupSelect.value;
       const levels = ["N5", "N4", "N3", "N2", "N1"];
       levelSelect.innerHTML = levels.map(level => `<option value="${level}">${level}</option>`).join("");
-      levelSelect.value = levels.includes(levelSelect.value) ? levelSelect.value : state.selectedLevel;
+      levelSelect.value = levels.includes(previousLevel) ? previousLevel : state.selectedLevel;
 
       const books = [...new Set([...workbookNames(), ...store.questions.map(q => q.book)].filter(Boolean))];
       bookSelect.innerHTML = books.map(book => `<option value="${escapeHtml(book)}">${escapeHtml(book)}</option>`).join("");
-      if (books.includes(state.selectedBook) && !bookSelect.value) bookSelect.value = state.selectedBook;
-      if (!books.includes(bookSelect.value)) bookSelect.value = books[0] || "";
+      if (books.includes(previousBook)) bookSelect.value = previousBook;
+      else if (books.includes(state.selectedBook)) bookSelect.value = state.selectedBook;
+      else bookSelect.value = books[0] || "";
 
       const groups = maintenanceGroups(levelSelect.value, bookSelect.value);
       groupSelect.innerHTML = groups.map(group => `<option value="${escapeHtml(group)}">${escapeHtml(group)}</option>`).join("");
-      if (!groups.length) groupSelect.innerHTML = `<option value="">暂无分组</option>`;
+      if (!groups.length) {
+        groupSelect.innerHTML = `<option value="">暂无分组</option>`;
+      } else if (groups.includes(previousGroup)) {
+        groupSelect.value = previousGroup;
+      } else {
+        groupSelect.value = groups[0];
+      }
+      state.selectedLevel = levelSelect.value || state.selectedLevel;
+      state.selectedBook = bookSelect.value || state.selectedBook;
+      $("importHint").textContent = `当前导入目标：${state.selectedLevel} / ${state.selectedBook}。只要每题有 prompt 和 choices 就能导入；没有 book/level 会自动归入当前练习册和级别，没有 group 会归入“默认”，没有 category/year/answerIndex/explanation 会留空。`;
       updateMaintenanceStats();
     }
 
